@@ -1,153 +1,638 @@
-
 <!DOCTYPE html>
 <html lang="ur" dir="rtl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hamza Public High School - Management System</title>
+  <title>Hamza Public High School — Portal</title>
   <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="bg-gray-100 font-sans">
-  <div id="app" class="min-h-screen flex items-center justify-center p-4">
-    <!-- UI will render dynamically -->
-  </div>
-
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
-    import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      collection,
+      getDocs,
+      deleteDoc
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
+    // اپنا اصلی Firebase Config یہاں رکھیں
     const firebaseConfig = {
-      apiKey: "AIzaSyB7-dEg45PBsqGpWqwMiEEj1LJSEX57_AU",
-      authDomain: "hamza-public-high-school.firebaseapp.com",
-      projectId: "hamza-public-high-school",
-      storageBucket: "hamza-public-high-school.firebasestorage.app",
-      messagingSenderId: "766353552284",
-      appId: "1:766353552284:web:890bba328c9b285a9c8e59",
-      measurementId: "G-GQWJJQNGXL"
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      projectId: "YOUR_PROJECT_ID",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
     };
 
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
-
-    const appEl = document.getElementById("app");
-
-    function renderLogin() {
-      appEl.innerHTML = `
-        <div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border border-gray-200">
-          <h2 class="text-2xl font-bold text-center text-gray-800 mb-6">HAMZA PUBLIC HIGH SCHOOL</h2>
-          <p class="text-center text-gray-600 mb-6">پرنسپل / ٹیچر لاگ ان</p>
-          <input type="email" id="email" placeholder="ای میل ایڈریس" class="w-full p-3 mb-4 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <input type="password" id="password" placeholder="پاس ورڈ" class="w-full p-3 mb-6 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
-          <button id="loginBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold p-3 rounded-lg transition">لاگ ان کریں</button>
-          <p id="errorMsg" class="text-red-500 text-sm text-center mt-4 hidden"></p>
-        </div>
-      `;
-
-      document.getElementById("loginBtn").onclick = async () => {
-        const email = document.getElementById("email").value.trim();
-        const password = document.getElementById("password").value;
-        const errEl = document.getElementById("errorMsg");
-        errEl.hidden = true;
-
-        try {
-          await signInWithEmailAndPassword(auth, email, password);
-        } catch (e) {
-          errEl.textContent = "غلط ای میل یا پاس ورڈ";
-          errEl.hidden = false;
-        }
-      };
+    let app = null, auth = null, db = null, firebaseReady = false;
+    try {
+      if (firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith("YOUR_")) {
+        app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+        firebaseReady = true;
+      }
+    } catch (e) {
+      console.warn("Firebase init fallback:", e);
     }
 
-    async function getUserRole(uid) {
+    const STORAGE_KEY = "hphs_portal_state_v1";
+
+    const defaultState = {
+      role: "admin",
+      userEmail: "asifshalmani741@gmail.com",
+      notices: [
+        { id: "n1", title: "اجلاسِ اساتذہ", text: "کل صبح 8:30 بجے تمام اساتذہ اسٹاف روم میں حاضر ہوں۔", date: "2026-12-20" }
+      ],
+      teachers: [
+        { id: "t1", name: "ڈاکٹر صہیب", subject: "کیمسٹری / بیالوجی", salary: 45000, paid: 45000, phone: "0300-0000001" },
+        { id: "t2", name: "سجاد علی", subject: "فزکس / انگلش", salary: 38000, paid: 30000, phone: "0300-0000002" },
+        { id: "t3", name: "ہدایت اللہ", subject: "ریاضی / اردو", salary: 35000, paid: 35000, phone: "0300-0000003" }
+      ],
+      timetable: [
+        { id: "p1", period: "پہلا", day: "پیر", className: "9th", subject: "ریاضی", teacher: "ہدایت اللہ" },
+        { id: "p2", period: "دوسرا", day: "پیر", className: "9th", subject: "فزکس", teacher: "سجاد علی" },
+        { id: "p3", period: "تیسرا", day: "پیر", className: "10th", subject: "کیمسٹری", teacher: "ڈاکٹر صہیب" }
+      ],
+      leaves: [
+        { id: "l1", teacher: "سجاد علی", dates: "2026-12-22", reason: "ذاتی مصروفیت", status: "Pending" }
+      ],
+      students: [
+        { id: "s1", roll: "101", name: "ذیشان احمد", father: "محمود خان", className: "9th", monthlyFee: 2500, paidTotal: 25000, dueTotal: 0, extraPaid: 0, parentPhone: "0301-1111111" },
+        { id: "s2", roll: "102", name: "بلال حسین", father: "طارق جان", className: "9th", monthlyFee: 2500, paidTotal: 17500, dueTotal: 5000, extraPaid: 0, parentPhone: "0301-2222222" },
+        { id: "s3", roll: "103", name: "عمر فاروق", father: "شاہ زیب", className: "10th", monthlyFee: 3000, paidTotal: 32000, dueTotal: 0, extraPaid: 2000, parentPhone: "0301-3333333" }
+      ],
+      results: [
+        { id: "r1", roll: "101", name: "ذیشان احمد", className: "9th", obtained: 465, total: 500, grade: "A+" },
+        { id: "r2", roll: "102", name: "بلال حسین", className: "9th", obtained: 390, total: 500, grade: "B+" }
+      ]
+    };
+
+    let state = loadLocalState();
+
+    function loadLocalState() {
       try {
-        const docSnap = await getDoc(doc(db, "users", uid));
-        if (docSnap.exists()) {
-          return docSnap.data().role;
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...defaultState, ...JSON.parse(raw) } : structuredClone(defaultState);
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveLocalState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    async function syncCollection(colName, items) {
+      saveLocalState();
+      if (!firebaseReady || !db) return;
+      try {
+        for (const item of items) {
+          await setDoc(doc(db, colName, item.id), item);
         }
-        return "student";
       } catch (e) {
-        return "student";
+        console.warn("Firestore sync skipped:", colName, e.message);
       }
     }
 
-    function renderDashboard(user, role) {
-      if (role === 'admin') {
-        renderAdminDashboard(user);
-      } else {
-        renderTeacherDashboard(user);
+    async function pullFirestoreData() {
+      if (!firebaseReady || !db) return;
+      const cols = ["notices", "teachers", "timetable", "leaves", "students", "results"];
+      for (const c of cols) {
+        try {
+          const snap = await getDocs(collection(db, c));
+          if (!snap.empty) {
+            state[c] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          }
+        } catch (e) {
+          console.warn("Pull error:", c, e.message);
+        }
       }
+      saveLocalState();
     }
 
-    function renderAdminDashboard(user) {
-      appEl.innerHTML = `
-        <div class="w-full max-w-4xl bg-white p-8 rounded-2xl shadow-xl">
-          <div class="flex justify-between items-center border-b pb-4 mb-6">
-            <h1 class="text-xl font-bold text-gray-800">پرنسپل ایڈمن پینل (Super Admin)</h1>
-            <button id="logoutBtn" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm">لاگ آؤٹ</button>
-          </div>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-            <div class="bg-blue-50 p-6 rounded-xl border border-blue-100">
-              <h3 class="text-gray-500 text-sm font-semibold">کل اساتذہ</h3>
-              <p class="text-2xl font-bold text-blue-600 mt-2">9</p>
-            </div>
-            <div class="bg-green-50 p-6 rounded-xl border border-green-100">
-              <h3 class="text-gray-500 text-sm font-semibold">کلاسز</h3>
-              <p class="text-2xl font-bold text-green-600 mt-2">KG تا 10</p>
-            </div>
-            <div class="bg-purple-50 p-6 rounded-xl border border-purple-100">
-              <h3 class="text-gray-500 text-sm font-semibold">سسٹم اسٹیٹس</h3>
-              <p class="text-2xl font-bold text-purple-600 mt-2">فعال</p>
-            </div>
-          </div>
-          <div class="bg-gray-50 p-4 rounded-xl">
-            <h2 class="font-bold text-gray-700 mb-2">انتظامی اختیارات</h2>
-            <p class="text-sm text-gray-600">آپ کو تمام طلبہ، اساتذہ، حاضری، فیس، اور تنخواہوں کا مکمل کنٹرول حاصل ہے۔</p>
-          </div>
+    function showDashboard(role, email) {
+      state.role = role || "admin";
+      state.userEmail = email || state.userEmail;
+      saveLocalState();
+
+      document.getElementById("login-view").classList.add("hidden");
+      document.getElementById("dashboard-view").classList.remove("hidden");
+      document.getElementById("active-user-badge").textContent = `${state.userEmail} | Role: ${state.role}`;
+
+      const isAdmin = state.role === "admin";
+      document.querySelectorAll(".admin-only").forEach(el => {
+        el.classList.toggle("hidden", !isAdmin);
+      });
+
+      renderAll();
+      switchTab("teachers");
+    }
+
+    function showLogin() {
+      document.getElementById("dashboard-view").classList.add("hidden");
+      document.getElementById("login-view").classList.remove("hidden");
+    }
+
+    window.switchTab = function(tab) {
+      const tabs = ["teachers", "timetable", "leaves", "fees", "results", "parents"];
+      tabs.forEach(t => {
+        document.getElementById(`panel-${t}`).classList.toggle("hidden", t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        btn.classList.toggle("ring-2", t === tab);
+        btn.classList.toggle("ring-amber-400", t === tab);
+      });
+    };
+
+    window.addNotice = async function(e) {
+      e.preventDefault();
+      const title = document.getElementById("notice-title").value.trim();
+      const text = document.getElementById("notice-text").value.trim();
+      if (!title || !text) return;
+      state.notices.unshift({
+        id: "n_" + Date.now(),
+        title,
+        text,
+        date: new Date().toISOString().slice(0, 10)
+      });
+      await syncCollection("notices", state.notices.slice(0, 1));
+      e.target.reset();
+      renderNotices();
+    };
+
+    window.addTeacher = async function(e) {
+      e.preventDefault();
+      const name = document.getElementById("t-name").value.trim();
+      const subject = document.getElementById("t-subject").value.trim();
+      const salary = Number(document.getElementById("t-salary").value || 0);
+      const paid = Number(document.getElementById("t-paid").value || 0);
+      const phone = document.getElementById("t-phone").value.trim();
+      const item = { id: "t_" + Date.now(), name, subject, salary, paid, phone };
+      state.teachers.push(item);
+      await syncCollection("teachers", [item]);
+      e.target.reset();
+      renderTeachers();
+    };
+
+    window.openTeacherProfile = function(id) {
+      const t = state.teachers.find(x => x.id === id);
+      if (!t) return;
+      const balance = t.salary - t.paid;
+      const box = document.getElementById("teacher-profile-modal");
+      document.getElementById("tp-content").innerHTML = `
+        <h3 class="text-xl font-bold mb-2">${t.name}</h3>
+        <p>مضمون: <b>${t.subject}</b> | فون: <b>${t.phone || "—"}</b></p>
+        <div class="grid grid-cols-3 gap-2 my-3 text-center">
+          <div class="bg-slate-100 p-2 rounded">کل تنخواہ<br><b>${t.salary.toLocaleString()}</b></div>
+          <div class="bg-emerald-50 p-2 rounded">ادا شدہ<br><b>${t.paid.toLocaleString()}</b></div>
+          <div class="bg-amber-50 p-2 rounded">بقایا / فرق<br><b>${balance.toLocaleString()}</b></div>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="window.print()" class="bg-slate-900 text-white px-4 py-2 rounded">PDF / پرنٹ</button>
+          <button onclick="closeTeacherProfile()" class="bg-slate-200 px-4 py-2 rounded">بند کریں</button>
         </div>
       `;
-      document.getElementById("logoutBtn").onclick = () => signOut(auth);
+      box.classList.remove("hidden");
+    };
+
+    window.closeTeacherProfile = function() {
+      document.getElementById("teacher-profile-modal").classList.add("hidden");
+    };
+
+    window.addPeriod = async function(e) {
+      e.preventDefault();
+      const item = {
+        id: "p_" + Date.now(),
+        day: document.getElementById("p-day").value,
+        period: document.getElementById("p-num").value.trim(),
+        className: document.getElementById("p-class").value.trim(),
+        subject: document.getElementById("p-subject").value.trim(),
+        teacher: document.getElementById("p-teacher").value.trim()
+      };
+      state.timetable.push(item);
+      await syncCollection("timetable", [item]);
+      e.target.reset();
+      renderTimetable();
+    };
+
+    window.addLeave = async function(e) {
+      e.preventDefault();
+      const item = {
+        id: "l_" + Date.now(),
+        teacher: document.getElementById("l-teacher").value.trim(),
+        dates: document.getElementById("l-dates").value.trim(),
+        reason: document.getElementById("l-reason").value.trim(),
+        status: "Pending"
+      };
+      state.leaves.unshift(item);
+      await syncCollection("leaves", [item]);
+      e.target.reset();
+      renderLeaves();
+    };
+
+    window.setLeaveStatus = async function(id, status) {
+      const item = state.leaves.find(x => x.id === id);
+      if (!item) return;
+      item.status = status;
+      await syncCollection("leaves", [item]);
+      renderLeaves();
+    };
+
+    window.addStudentFee = async function(e) {
+      e.preventDefault();
+      const monthlyFee = Number(document.getElementById("s-fee").value || 0);
+      const paidTotal = Number(document.getElementById("s-paid").value || 0);
+      const dueTotal = Number(document.getElementById("s-due").value || 0);
+      const extraPaid = Number(document.getElementById("s-extra").value || 0);
+      const item = {
+        id: "s_" + Date.now(),
+        roll: document.getElementById("s-roll").value.trim(),
+        name: document.getElementById("s-name").value.trim(),
+        father: document.getElementById("s-father").value.trim(),
+        className: document.getElementById("s-class").value.trim(),
+        monthlyFee,
+        paidTotal,
+        dueTotal,
+        extraPaid,
+        parentPhone: document.getElementById("s-phone").value.trim()
+      };
+      state.students.push(item);
+      await syncCollection("students", [item]);
+      e.target.reset();
+      renderFees();
+      renderParents();
+    };
+
+    window.addResult = async function(e) {
+      e.preventDefault();
+      const obtained = Number(document.getElementById("r-obtained").value || 0);
+      const total = Number(document.getElementById("r-total").value || 500);
+      const pct = total ? (obtained / total) * 100 : 0;
+      const grade = pct >= 85 ? "A+" : pct >= 75 ? "A" : pct >= 60 ? "B" : "C";
+      const item = {
+        id: "r_" + Date.now(),
+        roll: document.getElementById("r-roll").value.trim(),
+        name: document.getElementById("r-name").value.trim(),
+        className: document.getElementById("r-class").value.trim(),
+        obtained,
+        total,
+        grade
+      };
+      state.results.push(item);
+      await syncCollection("results", [item]);
+      e.target.reset();
+      renderResults();
+    };
+
+    function renderNotices() {
+      const el = document.getElementById("notice-list");
+      el.innerHTML = state.notices.map(n => `
+        <div class="bg-amber-50 border border-amber-300 rounded-lg p-3">
+          <div class="flex justify-between text-sm font-bold text-amber-900">
+            <span>${n.title}</span><span>${n.date}</span>
+          </div>
+          <p class="text-slate-700 mt-1">${n.text}</p>
+        </div>
+      `).join("") || "<p class='text-slate-500'>کوئی ہدایت موجود نہیں۔</p>";
     }
 
-    function renderTeacherDashboard(user) {
-      appEl.innerHTML = `
-        <div class="w-full max-w-4xl bg-white p-8 rounded-2xl shadow-xl">
-          <div class="flex justify-between items-center border-b pb-4 mb-6">
+    function renderTeachers() {
+      const tbody = document.getElementById("teachers-tbody");
+      tbody.innerHTML = state.teachers.map(t => {
+        const diff = t.salary - t.paid;
+        return `
+          <tr class="border-b">
+            <td class="p-2 font-semibold">${t.name}</td>
+            <td class="p-2">${t.subject}</td>
+            <td class="p-2">${t.salary.toLocaleString()}</td>
+            <td class="p-2 text-emerald-700">${t.paid.toLocaleString()}</td>
+            <td class="p-2 ${diff > 0 ? 'text-rose-600' : 'text-slate-600'}">${diff.toLocaleString()}</td>
+            <td class="p-2">
+              <button onclick="openTeacherProfile('${t.id}')" class="bg-slate-800 text-white px-3 py-1 rounded text-xs">پروفائل / PDF</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderTimetable() {
+      const filter = document.getElementById("timetable-filter").value.trim().toLowerCase();
+      const rows = state.timetable.filter(p =>
+        !filter || p.teacher.toLowerCase().includes(filter) || p.subject.toLowerCase().includes(filter) || p.className.toLowerCase().includes(filter)
+      );
+      document.getElementById("timetable-tbody").innerHTML = rows.map(p => `
+        <tr class="border-b">
+          <td class="p-2">${p.day}</td>
+          <td class="p-2">${p.period}</td>
+          <td class="p-2">${p.className}</td>
+          <td class="p-2 font-semibold">${p.subject}</td>
+          <td class="p-2">${p.teacher}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderLeaves() {
+      document.getElementById("leaves-list").innerHTML = state.leaves.map(l => `
+        <div class="border rounded-lg p-3 flex flex-wrap justify-between items-center gap-2 bg-white">
+          <div>
+            <b>${l.teacher}</b> — <span class="text-sm text-slate-600">${l.dates}</span>
+            <p class="text-sm text-slate-700">${l.reason}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-1 rounded text-xs font-bold ${
+              l.status === "Approved" ? "bg-emerald-100 text-emerald-800" :
+              l.status === "Rejected" ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-800"
+            }">${l.status}</span>
+            <button onclick="setLeaveStatus('${l.id}','Approved')" class="admin-only bg-emerald-600 text-white px-2 py-1 rounded text-xs">منظور</button>
+            <button onclick="setLeaveStatus('${l.id}','Rejected')" class="admin-only bg-rose-600 text-white px-2 py-1 rounded text-xs">رد</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderFees() {
+      document.getElementById("fees-tbody").innerHTML = state.students.map(s => `
+        <tr class="border-b">
+          <td class="p-2">${s.roll}</td>
+          <td class="p-2 font-semibold">${s.name}</td>
+          <td class="p-2">${s.father}</td>
+          <td class="p-2">${s.className}</td>
+          <td class="p-2 text-emerald-700">${s.paidTotal.toLocaleString()}</td>
+          <td class="p-2 text-rose-600">${s.dueTotal.toLocaleString()}</td>
+          <td class="p-2 text-blue-700">${s.extraPaid.toLocaleString()}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderResults() {
+      document.getElementById("results-tbody").innerHTML = state.results.map(r => `
+        <tr class="border-b">
+          <td class="p-2">${r.roll}</td>
+          <td class="p-2 font-semibold">${r.name}</td>
+          <td class="p-2">${r.className}</td>
+          <td class="p-2">${r.obtained} / ${r.total}</td>
+          <td class="p-2 font-bold">${r.grade}</td>
+        </tr>
+      `).join("");
+    }
+
+    function renderParents() {
+      const todayDay = new Date().getDate();
+      const isReminderDay = todayDay === 1 || todayDay === 5;
+      document.getElementById("reminder-banner").textContent = isReminderDay
+        ? "آج ماہانہ فیس یاد دہانی کا دن ہے (1 یا 5 تاریخ)۔"
+        : "ماہانہ یاد دہانی کا شیڈول ہر ماہ کی 1 اور 5 تاریخ پر مقرر ہے۔";
+
+      document.getElementById("parents-list").innerHTML = state.students.map(s => {
+        const msg = encodeURIComponent(`السلام علیکم ${s.father} صاحب، حمزہ پبلک ہائی اسکول کی جانب سے یاد دہانی: ${s.name} (رول نمبر ${s.roll}) کی بقایا فیس ${s.dueTotal} روپے ہے۔ براہِ مہربانی فیس جمع کروائیں۔`);
+        return `
+          <div class="border rounded-lg p-3 bg-white flex flex-wrap justify-between items-center gap-2">
             <div>
-              <h1 class="text-xl font-bold text-gray-800">ٹیچر پورٹل</h1>
-              <p class="text-sm text-gray-500">${user.email}</p>
+              <b>${s.name}</b> (والد: ${s.father} | رول: ${s.roll})
+              <div class="text-sm text-slate-600">جمع: ${s.paidTotal} | بقایا: ${s.dueTotal} | زائد: ${s.extraPaid}</div>
             </div>
-            <button id="logoutBtn" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm">لاگ آؤٹ</button>
+            <a target="_blank" href="https://wa.me/?text=${msg}" class="bg-emerald-600 text-white px-3 py-1.5 rounded text-xs">WhatsApp یاد دہانی</a>
           </div>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
-              <h3 class="font-semibold text-gray-700">میری حاضری</h3>
-              <p class="text-xs text-gray-500 mt-1">آج کی حاضری مارک کریں۔</p>
-            </div>
-            <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
-              <h3 class="font-semibold text-gray-700">طلبہ حاضری</h3>
-              <p class="text-xs text-gray-500 mt-1">کلاس کے طلبہ کی حاضری</p>
-            </div>
-            <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
-              <h3 class="font-semibold text-gray-700">چھٹی کی درخواست</h3>
-              <p class="text-xs text-gray-500 mt-1">پرنسپل کو درخواست بھیجیں</p>
-            </div>
-          </div>
-        </div>
-      `;
-      document.getElementById("logoutBtn").onclick = () => signOut(auth);
+        `;
+      }).join("");
     }
 
-    onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        const role = await getUserRole(user.uid);
-        renderDashboard(user, role);
-      } else {
-        renderLogin();
+    function renderAll() {
+      renderNotices();
+      renderTeachers();
+      renderTimetable();
+      renderLeaves();
+      renderFees();
+      renderResults();
+      renderParents();
+    }
+
+    document.getElementById("timetable-filter").addEventListener("input", renderTimetable);
+
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("login-email").value.trim();
+      const password = document.getElementById("login-password").value;
+      const errEl = document.getElementById("login-error");
+      errEl.textContent = "";
+
+      if (firebaseReady && auth) {
+        try {
+          const cred = await signInWithEmailAndPassword(auth, email, password);
+          let role = "admin";
+          try {
+            const uSnap = await getDoc(doc(db, "users", cred.user.uid));
+            if (uSnap.exists() && uSnap.data().role) role = uSnap.data().role;
+          } catch {}
+          await pullFirestoreData();
+          showDashboard(role, cred.user.email);
+          return;
+        } catch (err) {
+          errEl.textContent = "لاگ ان ناکام: " + err.message;
+          return;
+        }
       }
+      // اگر Firebase config ابھی placeholder ہے تو لوکل ڈیمو ڈیش بورڈ کھولیں
+      showDashboard("admin", email || "admin@hphs.local");
     });
+
+    document.getElementById("logout-btn").addEventListener("click", async () => {
+      if (firebaseReady && auth) {
+        try { await signOut(auth); } catch {}
+      }
+      showLogin();
+    });
+
+    if (firebaseReady && auth) {
+      onAuthStateChanged(auth, async (user) => {
+        if (user) {
+          let role = "admin";
+          try {
+            const uSnap = await getDoc(doc(db, "users", user.uid));
+            if (uSnap.exists() && uSnap.data().role) role = uSnap.data().role;
+          } catch {}
+          await pullFirestoreData();
+          showDashboard(role, user.email);
+        } else {
+          showLogin();
+        }
+      });
+    }
   </script>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen">
+  <!-- Login View -->
+  <div id="login-view" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-lg p-6 space-y-4">
+      <h1 class="text-2xl font-extrabold text-center tracking-wide">HAMZA PUBLIC HIGH SCHOOL</h1>
+      <form id="login-form" class="space-y-3">
+        <input id="login-email" type="email" required placeholder="ای میل" class="w-full border rounded-lg px-3 py-2" />
+        <input id="login-password" type="password" required placeholder="پاس ورڈ" class="w-full border rounded-lg px-3 py-2" />
+        <button type="submit" class="w-full bg-slate-900 text-white py-2.5 rounded-lg font-bold">لاگ ان</button>
+      </form>
+      <p id="login-error" class="text-sm text-rose-600 text-center"></p>
+    </div>
+  </div>
+
+  <!-- Dashboard View -->
+  <div id="dashboard-view" class="hidden max-w-6xl mx-auto p-4 space-y-4">
+    <header class="bg-slate-900 text-white rounded-2xl p-4 flex flex-wrap justify-between items-center gap-3">
+      <div>
+        <h1 class="text-xl font-bold">Hamza Public High School — ڈیش بورڈ</h1>
+        <p id="active-user-badge" class="text-xs text-slate-300"></p>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="window.print()" class="bg-amber-500 text-slate-950 font-bold px-3 py-1.5 rounded-lg text-sm">PDF / پرنٹ</button>
+        <button id="logout-btn" class="bg-slate-700 px-3 py-1.5 rounded-lg text-sm">لاگ آؤٹ</button>
+      </div>
+    </header>
+
+    <!-- Square Navigation Buttons -->
+    <nav class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+      <button id="tab-teachers" onclick="switchTab('teachers')" class="bg-white rounded-xl p-4 shadow font-bold text-center">ٹیچرز</button>
+      <button id="tab-timetable" onclick="switchTab('timetable')" class="bg-white rounded-xl p-4 shadow font-bold text-center">ٹائم ٹیبل</button>
+      <button id="tab-leaves" onclick="switchTab('leaves')" class="bg-white rounded-xl p-4 shadow font-bold text-center">درخواستیں</button>
+      <button id="tab-fees" onclick="switchTab('fees')" class="bg-white rounded-xl p-4 shadow font-bold text-center">فیس لیجر</button>
+      <button id="tab-results" onclick="switchTab('results')" class="bg-white rounded-xl p-4 shadow font-bold text-center">رزلٹ</button>
+      <button id="tab-parents" onclick="switchTab('parents')" class="bg-white rounded-xl p-4 shadow font-bold text-center">پیرنٹس</button>
+    </nav>
+
+    <!-- Principal Notice Board -->
+    <section class="bg-white rounded-2xl p-4 shadow space-y-3">
+      <h2 class="font-bold text-lg">پرنسپل ہدایات / نوٹیفکیشن بورڈ</h2>
+      <form onsubmit="addNotice(event)" class="admin-only grid sm:grid-cols-3 gap-2">
+        <input id="notice-title" required placeholder="عنوان" class="border rounded-lg px-3 py-2" />
+        <input id="notice-text" required placeholder="تمام اساتذہ کے لیے ہدایت" class="border rounded-lg px-3 py-2 sm:col-span-2" />
+        <button class="bg-amber-500 text-slate-950 font-bold rounded-lg py-2 sm:col-span-3">نوٹیفکیشن بھیجیں</button>
+      </form>
+      <div id="notice-list" class="space-y-2"></div>
+    </section>
+
+    <!-- Teachers Panel -->
+    <section id="panel-teachers" class="bg-white rounded-2xl p-4 shadow space-y-3">
+      <h2 class="font-bold text-lg">اساتذہ پروفائلز و سیلری</h2>
+      <form onsubmit="addTeacher(event)" class="admin-only grid sm:grid-cols-5 gap-2">
+        <input id="t-name" required placeholder="استاد کا نام" class="border rounded-lg px-3 py-2" />
+        <input id="t-subject" required placeholder="مضمون" class="border rounded-lg px-3 py-2" />
+        <input id="t-salary" type="number" required placeholder="کل تنخواہ" class="border rounded-lg px-3 py-2" />
+        <input id="t-paid" type="number" required placeholder="ادا شدہ" class="border rounded-lg px-3 py-2" />
+        <input id="t-phone" placeholder="فون نمبر" class="border rounded-lg px-3 py-2" />
+        <button class="bg-slate-900 text-white font-bold rounded-lg py-2 sm:col-span-5">ٹیچر محفوظ کریں</button>
+      </form>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-right">
+          <thead class="bg-slate-100">
+            <tr><th class="p-2">نام</th><th class="p-2">مضمون</th><th class="p-2">تنخواہ</th><th class="p-2">ادا</th><th class="p-2">بقایا/فرق</th><th class="p-2">پروفائل</th></tr>
+          </thead>
+          <tbody id="teachers-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Timetable Panel -->
+    <section id="panel-timetable" class="hidden bg-white rounded-2xl p-4 shadow space-y-3">
+      <div class="flex flex-wrap justify-between items-center gap-2">
+        <h2 class="font-bold text-lg">پیریڈز ٹائم ٹیبل</h2>
+        <input id="timetable-filter" placeholder="استاد، مضمون یا کلاس تلاش کریں" class="border rounded-lg px-3 py-1.5 text-sm" />
+      </div>
+      <form onsubmit="addPeriod(event)" class="admin-only grid sm:grid-cols-5 gap-2">
+        <select id="p-day" class="border rounded-lg px-3 py-2">
+          <option>پیر</option><option>منگل</option><option>بدھ</option><option>جمعرات</option><option>ہفتہ</option>
+        </select>
+        <input id="p-num" required placeholder="پیریڈ (مثلاً پہلا)" class="border rounded-lg px-3 py-2" />
+        <input id="p-class" required placeholder="کلاس (مثلاً 9th)" class="border rounded-lg px-3 py-2" />
+        <input id="p-subject" required placeholder="مضمون" class="border rounded-lg px-3 py-2" />
+        <input id="p-teacher" required placeholder="استاد کا نام" class="border rounded-lg px-3 py-2" />
+        <button class="bg-slate-900 text-white font-bold rounded-lg py-2 sm:col-span-5">پیریڈ شامل کریں</button>
+      </form>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-right">
+          <thead class="bg-slate-100">
+            <tr><th class="p-2">دن</th><th class="p-2">پیریڈ</th><th class="p-2">کلاس</th><th class="p-2">مضمون</th><th class="p-2">استاد</th></tr>
+          </thead>
+          <tbody id="timetable-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Leaves Panel -->
+    <section id="panel-leaves" class="hidden bg-white rounded-2xl p-4 shadow space-y-3">
+      <h2 class="font-bold text-lg">چھٹی کی درخواستیں (منظوری / رد)</h2>
+      <form onsubmit="addLeave(event)" class="grid sm:grid-cols-3 gap-2">
+        <input id="l-teacher" required placeholder="استاد کا نام" class="border rounded-lg px-3 py-2" />
+        <input id="l-dates" required placeholder="تاریخیں" class="border rounded-lg px-3 py-2" />
+        <input id="l-reason" required placeholder="وجہ" class="border rounded-lg px-3 py-2" />
+        <button class="bg-slate-900 text-white font-bold rounded-lg py-2 sm:col-span-3">درخواست جمع کریں</button>
+      </form>
+      <div id="leaves-list" class="space-y-2"></div>
+    </section>
+
+    <!-- Fees Panel -->
+    <section id="panel-fees" class="hidden bg-white rounded-2xl p-4 shadow space-y-3">
+      <h2 class="font-bold text-lg">اسٹوڈنٹس فیس لیجر</h2>
+      <form onsubmit="addStudentFee(event)" class="admin-only grid sm:grid-cols-4 gap-2">
+        <input id="s-roll" required placeholder="رول نمبر" class="border rounded-lg px-3 py-2" />
+        <input id="s-name" required placeholder="طالب علم کا نام" class="border rounded-lg px-3 py-2" />
+        <input id="s-father" required placeholder="والد کا نام" class="border rounded-lg px-3 py-2" />
+        <input id="s-class" required placeholder="کلاس" class="border rounded-lg px-3 py-2" />
+        <input id="s-fee" type="number" placeholder="ماہانہ فیس" class="border rounded-lg px-3 py-2" />
+        <input id="s-paid" type="number" required placeholder="سالانہ جمع فیس" class="border rounded-lg px-3 py-2" />
+        <input id="s-due" type="number" required placeholder="بقایا فیس" class="border rounded-lg px-3 py-2" />
+        <input id="s-extra" type="number" required placeholder="زائد رقم" class="border rounded-lg px-3 py-2" />
+        <input id="s-phone" placeholder="والد کا فون" class="border rounded-lg px-3 py-2 sm:col-span-4" />
+        <button class="bg-slate-900 text-white font-bold rounded-lg py-2 sm:col-span-4">فیس ریکارڈ محفوظ کریں</button>
+      </form>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-right">
+          <thead class="bg-slate-100">
+            <tr><th class="p-2">رول</th><th class="p-2">نام</th><th class="p-2">والد</th><th class="p-2">کلاس</th><th class="p-2">جمع</th><th class="p-2">بقایا</th><th class="p-2">زائد</th></tr>
+          </thead>
+          <tbody id="fees-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Results Panel -->
+    <section id="panel-results" class="hidden bg-white rounded-2xl p-4 shadow space-y-3">
+      <h2 class="font-bold text-lg">امتحانی رزلٹ</h2>
+      <form onsubmit="addResult(event)" class="admin-only grid sm:grid-cols-5 gap-2">
+        <input id="r-roll" required placeholder="رول نمبر" class="border rounded-lg px-3 py-2" />
+        <input id="r-name" required placeholder="نام" class="border rounded-lg px-3 py-2" />
+        <input id="r-class" required placeholder="کلاس" class="border rounded-lg px-3 py-2" />
+        <input id="r-obtained" type="number" required placeholder="حاصل نمبر" class="border rounded-lg px-3 py-2" />
+        <input id="r-total" type="number" required placeholder="کل نمبر" class="border rounded-lg px-3 py-2" />
+        <button class="bg-slate-900 text-white font-bold rounded-lg py-2 sm:col-span-5">رزلٹ شامل کریں</button>
+      </form>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-right">
+          <thead class="bg-slate-100">
+            <tr><th class="p-2">رول</th><th class="p-2">نام</th><th class="p-2">کلاس</th><th class="p-2">نمبر</th><th class="p-2">گریڈ</th></tr>
+          </thead>
+          <tbody id="results-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Parents Panel -->
+    <section id="panel-parents" class="hidden bg-white rounded-2xl p-4 shadow space-y-3">
+      <h2 class="font-bold text-lg">پیرنٹ پورٹل و ماہانہ یاد دہانی (1 اور 5 تاریخ)</h2>
+      <p id="reminder-banner" class="bg-blue-50 border border-blue-200 text-blue-900 rounded-lg p-3 text-sm font-semibold"></p>
+      <div id="parents-list" class="space-y-2"></div>
+    </section>
+  </div>
+
+  <!-- Teacher Profile Modal -->
+  <div id="teacher-profile-modal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4">
+    <div id="tp-content" class="bg-white rounded-2xl max-w-md w-full p-5 shadow-xl"></div>
+  </div>
 </body>
 </html>
-
