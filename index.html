@@ -1,34 +1,23 @@
+
 <!DOCTYPE html>
 <html lang="ur" dir="rtl">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Hamza Public High School - Login</title>
-  <style>
-    body{font-family:Arial,sans-serif;background:#f4f6f9;display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;padding:16px;box-sizing:border-box}
-    .box{background:#fff;padding:24px;border-radius:12px;width:100%;max-width:360px;box-shadow:0 4px 14px rgba(0,0,0,.1)}
-    h3{margin:0 0 12px;text-align:center}
-    input,button{width:100%;padding:11px;margin-top:10px;border-radius:8px;border:1px solid #cbd5e1;box-sizing:border-box;font-size:15px}
-    button{background:#0d6efd;color:#fff;border:none;font-weight:bold}
-    #logoutBtn{background:#6c757d;display:none}
-    #status{margin-top:12px;padding:10px;border-radius:8px;background:#f8fafc;font-size:14px;word-break:break-word}
-  </style>
+  <title>Hamza Public High School - Management System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
 </head>
-<body>
-  <div class="box">
-    <h3>HAMZA PUBLIC HIGH SCHOOL</h3>
-    <input id="email" type="email" placeholder="ای میل" value="asifshalmani741@gmail.com" />
-    <input id="password" type="password" placeholder="پاس ورڈ" />
-    <button id="loginBtn">لاگ ان کریں</button>
-    <button id="logoutBtn">لاگ آؤٹ</button>
-    <div id="status">تیار ہے</div>
+<body class="bg-gray-100 font-sans">
+  <div id="app" class="min-h-screen flex items-center justify-center p-4">
+    <!-- UI will render dynamically -->
   </div>
+
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
     import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js";
 
-    const app = initializeApp({
+    const firebaseConfig = {
       apiKey: "AIzaSyB7-dEg45PBsqGpWqwMiEEj1LJSEX57_AU",
       authDomain: "hamza-public-high-school.firebaseapp.com",
       projectId: "hamza-public-high-school",
@@ -36,33 +25,129 @@
       messagingSenderId: "766353552284",
       appId: "1:766353552284:web:890bba328c9b285a9c8e59",
       measurementId: "G-GQWJJQNGXL"
-    });
+    };
+
+    const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
-    const email = document.getElementById("email");
-    const pass = document.getElementById("password");
-    const loginBtn = document.getElementById("loginBtn");
-    const logoutBtn = document.getElementById("logoutBtn");
-    const status = document.getElementById("status");
 
-    loginBtn.onclick = async () => {
-      status.textContent = "لاگ ان ہو رہا ہے...";
+    const appEl = document.getElementById("app");
+
+    function renderLogin() {
+      appEl.innerHTML = `
+        <div class="bg-white p-8 rounded-2xl shadow-xl w-full max-w-md border border-gray-200">
+          <h2 class="text-2xl font-bold text-center text-gray-800 mb-6">HAMZA PUBLIC HIGH SCHOOL</h2>
+          <p class="text-center text-gray-600 mb-6">پرنسپل / ٹیچر لاگ ان</p>
+          <input type="email" id="email" placeholder="ای میل ایڈریس" class="w-full p-3 mb-4 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <input type="password" id="password" placeholder="پاس ورڈ" class="w-full p-3 mb-6 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          <button id="loginBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold p-3 rounded-lg transition">لاگ ان کریں</button>
+          <p id="errorMsg" class="text-red-500 text-sm text-center mt-4 hidden"></p>
+        </div>
+      `;
+
+      document.getElementById("loginBtn").onclick = async () => {
+        const email = document.getElementById("email").value.trim();
+        const password = document.getElementById("password").value;
+        const errEl = document.getElementById("errorMsg");
+        errEl.hidden = true;
+
+        try {
+          await signInWithEmailAndPassword(auth, email, password);
+        } catch (e) {
+          errEl.textContent = "غلط ای میل یا پاس ورڈ";
+          errEl.hidden = false;
+        }
+      };
+    }
+
+    async function getUserRole(uid) {
       try {
-        const c = await signInWithEmailAndPassword(auth, email.value.trim(), pass.value);
-        const d = await getDoc(doc(db, "users", c.user.uid));
-        const role = d.exists() ? d.data().role : "کوئی رول نہیں";
-        status.textContent = `کامیاب | UID: ${c.user.uid} | Role: ${role}`;
-        loginBtn.style.display = "none";
-        logoutBtn.style.display = "block";
-      } catch (e) { status.textContent = "خرابی: " + e.message; }
-    };
+        const docSnap = await getDoc(doc(db, "users", uid));
+        if (docSnap.exists()) {
+          return docSnap.data().role;
+        }
+        return "student";
+      } catch (e) {
+        return "student";
+      }
+    }
 
-    logoutBtn.onclick = async () => {
-      await signOut(auth);
-      status.textContent = "لاگ آؤٹ ہو گیا";
-      logoutBtn.style.display = "none";
-      loginBtn.style.display = "block";
-    };
+    function renderDashboard(user, role) {
+      if (role === 'admin') {
+        renderAdminDashboard(user);
+      } else {
+        renderTeacherDashboard(user);
+      }
+    }
+
+    function renderAdminDashboard(user) {
+      appEl.innerHTML = `
+        <div class="w-full max-w-4xl bg-white p-8 rounded-2xl shadow-xl">
+          <div class="flex justify-between items-center border-b pb-4 mb-6">
+            <h1 class="text-xl font-bold text-gray-800">پرنسپل ایڈمن پینل (Super Admin)</h1>
+            <button id="logoutBtn" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm">لاگ آؤٹ</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+            <div class="bg-blue-50 p-6 rounded-xl border border-blue-100">
+              <h3 class="text-gray-500 text-sm font-semibold">کل اساتذہ</h3>
+              <p class="text-2xl font-bold text-blue-600 mt-2">9</p>
+            </div>
+            <div class="bg-green-50 p-6 rounded-xl border border-green-100">
+              <h3 class="text-gray-500 text-sm font-semibold">کلاسز</h3>
+              <p class="text-2xl font-bold text-green-600 mt-2">KG تا 10</p>
+            </div>
+            <div class="bg-purple-50 p-6 rounded-xl border border-purple-100">
+              <h3 class="text-gray-500 text-sm font-semibold">سسٹم اسٹیٹس</h3>
+              <p class="text-2xl font-bold text-purple-600 mt-2">فعال</p>
+            </div>
+          </div>
+          <div class="bg-gray-50 p-4 rounded-xl">
+            <h2 class="font-bold text-gray-700 mb-2">انتظامی اختیارات</h2>
+            <p class="text-sm text-gray-600">آپ کو تمام طلبہ، اساتذہ، حاضری، فیس، اور تنخواہوں کا مکمل کنٹرول حاصل ہے۔</p>
+          </div>
+        </div>
+      `;
+      document.getElementById("logoutBtn").onclick = () => signOut(auth);
+    }
+
+    function renderTeacherDashboard(user) {
+      appEl.innerHTML = `
+        <div class="w-full max-w-4xl bg-white p-8 rounded-2xl shadow-xl">
+          <div class="flex justify-between items-center border-b pb-4 mb-6">
+            <div>
+              <h1 class="text-xl font-bold text-gray-800">ٹیچر پورٹل</h1>
+              <p class="text-sm text-gray-500">${user.email}</p>
+            </div>
+            <button id="logoutBtn" class="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-lg text-sm">لاگ آؤٹ</button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+              <h3 class="font-semibold text-gray-700">میری حاضری</h3>
+              <p class="text-xs text-gray-500 mt-1">آج کی حاضری مارک کریں۔</p>
+            </div>
+            <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+              <h3 class="font-semibold text-gray-700">طلبہ حاضری</h3>
+              <p class="text-xs text-gray-500 mt-1">کلاس کے طلبہ کی حاضری</p>
+            </div>
+            <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+              <h3 class="font-semibold text-gray-700">چھٹی کی درخواست</h3>
+              <p class="text-xs text-gray-500 mt-1">پرنسپل کو درخواست بھیجیں</p>
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById("logoutBtn").onclick = () => signOut(auth);
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        const role = await getUserRole(user.uid);
+        renderDashboard(user, role);
+      } else {
+        renderLogin();
+      }
+    });
   </script>
 </body>
 </html>
+
