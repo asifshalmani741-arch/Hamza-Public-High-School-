@@ -58,6 +58,14 @@
     .btn-danger { background: var(--danger); color: #fff; border: none; }
     .btn-ghost { background: transparent; }
     main { max-width: 1180px; margin: 0 auto; padding: 16px; }
+    .auth-gate {
+      max-width: 440px;
+      margin: 42px auto;
+      background: var(--surface);
+      border: 1px solid rgba(234,179,8,0.45);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
     .notice-banner {
       background: linear-gradient(135deg, rgba(234,179,8,0.16), rgba(30,41,59,0.95));
       border: 1px solid rgba(234,179,8,0.45);
@@ -162,26 +170,38 @@
       gap: 8px;
       margin: 10px 0;
     }
+    .tt-row-list { display: flex; flex-direction: column; gap: 8px; }
+    .tt-row {
+      display: grid;
+      grid-template-columns: 90px 120px 85px 1fr 1fr;
+      gap: 8px;
+      align-items: center;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 0.88rem;
+    }
+    @media (max-width: 720px) {
+      .tt-row { grid-template-columns: 1fr 1fr; }
+    }
     @media print {
-      header, .square-grid, .no-print, .class-cards, .form-grid { display: none !important; }
+      header, .square-grid, .no-print, .class-cards, .form-grid, #authGate { display: none !important; }
       body { background: #fff; color: #000; }
-      .panel, .card { background: #fff; color: #000; border-color: #999; }
+      .panel, .card, .tt-row { background: #fff; color: #000; border-color: #999; }
     }
   </style>
 </head>
 <body>
-  <header>
+  <header id="appHeader" style="display:none;">
     <div class="brand">
       <h1>حمزہ پبلک ہائی اسکول</h1>
       <small id="clockText">تاریخ لوڈ ہو رہی ہے...</small>
     </div>
     <div class="toolbar no-print">
-      <select id="roleSelect" onchange="switchRole(this.value)">
-        <option value="admin">ایڈمن (asifshalmani741@gmail.com)</option>
-        <option value="teacher">استاد (Read-Only + اپنی حاضری)</option>
-        <option value="parent">والدین (اجازت کے مطابق)</option>
-      </select>
+      <span class="pill" id="roleBadge">موجودہ موڈ</span>
       <select id="activeTeacherSelect" onchange="setActiveTeacher(this.value)"></select>
+      <button class="btn-ghost" onclick="logoutSession()">لاگ آؤٹ</button>
       <button class="btn-ghost" onclick="exportBackup()">JSON بیک اپ</button>
       <label class="btn-ghost" style="padding:8px 10px;border:1px solid var(--border);border-radius:10px;cursor:pointer;">
         ری اسٹور <input type="file" accept=".json" hidden onchange="importBackup(event)" />
@@ -190,32 +210,57 @@
   </header>
 
   <main>
-    <section class="notice-banner" id="morningNoticeBox">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-        <strong>صبح کا نوٹس بورڈ</strong>
-        <span class="pill" id="noticeDateTag"></span>
+    <section class="auth-gate" id="authGate">
+      <h2 style="margin-top:0;color:var(--gold);">حمزہ پبلک ہائی اسکول — لاگ ان</h2>
+      <p class="muted">ایڈمن کے لیے صرف ای میل کافی ہے؛ دوسرے موبائل (اساتذہ/والدین) کے لیے ای میل اور پاسورڈ درکار ہے۔</p>
+
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <button class="btn-gold" style="flex:1;" onclick="toggleAuthTab('admin')">ایڈمن (صرف ای میل)</button>
+        <button class="btn-ghost" style="flex:1;" onclick="toggleAuthTab('staff')">استاد / والدین</button>
       </div>
-      <p id="morningNoticeText" style="margin:8px 0;"></p>
-      <div class="no-print" id="adminNoticeEditor" style="display:flex;gap:8px;flex-wrap:wrap;">
-        <input id="noticeInput" placeholder="نیا صبح کا نوٹس لکھیں..." style="flex:1;min-width:220px;" />
-        <button class="btn-gold" onclick="saveNotice()">نوٹس محفوظ کریں</button>
-      </div>
+
+      <form id="adminEmailForm" onsubmit="loginAdminEmailOnly(event)" style="display:flex;flex-direction:column;gap:10px;">
+        <input id="adminEmailInput" type="email" placeholder="asifshalmani741@gmail.com" required />
+        <button class="btn-green" type="submit">ایڈمن ای میل سے داخل ہوں</button>
+      </form>
+
+      <form id="staffCredForm" onsubmit="loginStaffCredentials(event)" style="display:none;flex-direction:column;gap:10px;">
+        <select id="staffRoleType">
+          <option value="teacher">استاد (Read-Only + اپنی حاضری)</option>
+          <option value="parent">والدین (اجازت کے مطابق)</option>
+        </select>
+        <input id="staffEmailInput" type="email" placeholder="استاد یا والد کا ای میل" required />
+        <input id="staffPassInput" type="password" placeholder="پاسورڈ" required />
+        <button class="btn-gold" type="submit">ای میل اور پاسورڈ سے داخل ہوں</button>
+      </form>
     </section>
 
-    <section class="square-grid no-print" id="dashboardGrid"></section>
+    <div id="appShell" style="display:none;">
+      <section class="notice-banner" id="morningNoticeBox">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong>صبح کا نوٹس بورڈ</strong>
+          <span class="pill" id="noticeDateTag"></span>
+        </div>
+        <p id="morningNoticeText" style="margin:8px 0;"></p>
+        <div class="no-print" id="adminNoticeEditor" style="display:flex;gap:8px;flex-wrap:wrap;">
+          <input id="noticeInput" placeholder="نیا صبح کا نوٹس لکھیں..." style="flex:1;min-width:220px;" />
+          <button class="btn-gold" onclick="saveNotice()">نوٹس محفوظ کریں</button>
+        </div>
+      </section>
 
-    <section class="panel" id="viewContainer"></section>
+      <section class="square-grid no-print" id="dashboardGrid"></section>
+      <section class="panel" id="viewContainer"></section>
+    </div>
   </main>
 
   <script>
     const ADMIN_EMAIL = "asifshalmani741@gmail.com";
     const CLASSES = ["KG", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th"];
-    const STORAGE_KEY = "hphs_pwa_v1";
+    const STORAGE_KEY = "hphs_pwa_v3";
 
     function getPKTDate() {
       const now = new Date();
-      const pkt = new Date(now.toLocaleString("en-US", { timeZone: "Asia/Karachi" }));
-      return pkt;
+      return new Date(now.toLocaleString("en-US", { timeZone: "Asia/Karachi" }));
     }
 
     function formatDateISO(d) {
@@ -226,9 +271,10 @@
     }
 
     const defaultState = {
-      role: "admin",
+      session: null, // { role: "admin"|"teacher"|"parent", email: string }
       activeTab: "studentAtt",
       selectedClass: "KG",
+      testFilter: "All",
       monthOffset: 0,
       activeTeacherId: "t1",
       adminOverrideDate: false,
@@ -244,11 +290,18 @@
       },
       teachers: [
         { id: "t1", name: "آصف شلمانی", phone: "03000000000", education: "M.Sc Maths", periods: "KG-10th Maths", salary: 35000, salaryStatus: "ادا شدہ", extra: "ایڈمن / پرنسپل", photo: "", att: {} },
-        { id: "t2", name: "ڈاکٹر صائب", phone: "03000000001", education: "M.Sc / Bio", periods: "7th-9th Science", salary: 30000, salaryStatus: "زیر التواء", extra: "سائنس انچارج", photo: "", att: {} }
+        { id: "t2", name: "ڈاکٹر صائب", phone: "03000000001", education: "M.Sc / Bio", periods: "7th-9th Science", salary: 30000, salaryStatus: "زیر التواء", extra: "سائنس انچارج", photo: "", att: {} },
+        { id: "t3", name: "سجاد علی", phone: "03000000002", education: "M.Sc / B.Ed", periods: "Physics & Grammar", salary: 28000, salaryStatus: "زیر التواء", extra: "", photo: "", att: {} },
+        { id: "t4", name: "ہدایت", phone: "03000000003", education: "M.A Maths", periods: "Maths & Urdu", salary: 26000, salaryStatus: "زیر التواء", extra: "", photo: "", att: {} },
+        { id: "t5", name: "ضیاء اللہ", phone: "03000000004", education: "M.A Pak Studies", periods: "Pakistan Studies", salary: 25000, salaryStatus: "زیر التواء", extra: "", photo: "", att: {} },
+        { id: "t6", name: "ابوزر", phone: "03000000005", education: "B.A", periods: "Grammar", salary: 22000, salaryStatus: "زیر التواء", extra: "", photo: "", att: {} },
+        { id: "t7", name: "زبی اللہ", phone: "03000000006", education: "M.A English", periods: "English Grammar", salary: 24000, salaryStatus: "زیر التواء", extra: "", photo: "", att: {} },
+        { id: "t8", name: "ظبیح اللہ", phone: "03000000007", education: "M.A English", periods: "English Grammar", salary: 24000, salaryStatus: "زیر التواء", extra: "", photo: "", att: {} },
+        { id: "t9", name: "گل زمین", phone: "03000000008", education: "B.A / B.Ed", periods: "General", salary: 22000, salaryStatus: "زیر التواء", extra: "", photo: "", att: {} }
       ],
       classAssignments: {
-        "KG": "t1", "1st": "t1", "2nd": "t2", "3rd": "t2", "4th": "t1",
-        "5th": "t1", "6th": "t2", "7th": "t2", "8th": "t1", "9th": "t1", "10th": "t1"
+        "KG": "t1", "1st": "t4", "2nd": "t6", "3rd": "t7", "4th": "t8",
+        "5th": "t4", "6th": "t9", "7th": "t2", "8th": "t2", "9th": "t3", "10th": "t1"
       },
       students: [
         { id: "s1", className: "KG", roll: "01", name: "احمد خان", father: "شاہد خان", whatsapp: "923000000000", address: "لوے شلمان، ولی محمد کور", fee: 1200, feePaid: false, photo: "", att: {} }
@@ -258,7 +311,7 @@
       archive: [],
       masterTimetable: [
         { period: "1st", time: "08:00-08:40", className: "KG", subject: "اردو / قاعدہ", teacher: "آصف شلمانی" },
-        { period: "2nd", time: "08:40-09:20", className: "1st", subject: "ریاضی", teacher: "آصف شلمانی" },
+        { period: "2nd", time: "08:40-09:20", className: "1st", subject: "ریاضی", teacher: "ہدایت" },
         { period: "1st", time: "08:00-08:40", className: "7th", subject: "سائنس", teacher: "ڈاکٹر صائب" }
       ],
       timetableApproved: false
@@ -280,13 +333,43 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
-    function isAdmin() { return state.role === "admin"; }
+    function currentRole() { return state.session?.role || "parent"; }
+    function isAdmin() { return currentRole() === "admin"; }
 
-    function switchRole(r) {
-      state.role = r;
-      if (r === "parent" && ["teachers", "feedback", "backup"].includes(state.activeTab)) {
+    function toggleAuthTab(tab) {
+      document.getElementById("adminEmailForm").style.display = tab === "admin" ? "flex" : "none";
+      document.getElementById("staffCredForm").style.display = tab === "staff" ? "flex" : "none";
+    }
+
+    function loginAdminEmailOnly(e) {
+      e.preventDefault();
+      const email = document.getElementById("adminEmailInput").value.trim().toLowerCase();
+      if (email !== ADMIN_EMAIL.toLowerCase()) {
+        return alert(`ایڈمن رسائی صرف ${ADMIN_EMAIL} کے لیے ہے۔ دوسرے صارفین ای میل اور پاسورڈ استعمال کریں۔`);
+      }
+      state.session = { role: "admin", email };
+      saveState();
+      render();
+    }
+
+    function loginStaffCredentials(e) {
+      e.preventDefault();
+      const role = document.getElementById("staffRoleType").value;
+      const email = document.getElementById("staffEmailInput").value.trim().toLowerCase();
+      const pass = document.getElementById("staffPassInput").value.trim();
+      if (!email || pass.length < 4) {
+        return alert("درست ای میل اور کم از کم 4 حروف کا پاسورڈ درج کریں۔");
+      }
+      state.session = { role, email };
+      if (role === "parent" && ["teacherAtt", "teachers", "feedback", "permissions"].includes(state.activeTab)) {
         state.activeTab = "fees";
       }
+      saveState();
+      render();
+    }
+
+    function logoutSession() {
+      state.session = null;
       saveState();
       render();
     }
@@ -298,7 +381,7 @@
     }
 
     function buildFeeWhatsAppMessage(student) {
-      return `السلام علیکم! حمزہ پبلک ہائی اسکول کی طرف سے یاد دہانی کرائی جاتی ہے کہ براہِ کرم اپنے بچے ${student.name} (رول نمبر ${student.roll}، کلاس ${student.className}) کی ماہانہ فیس (روپے ${student.fee}) اس مہینے کی 5 تاریخ تک جمع کروا دیں۔ آپ کے تعاون کا شکریہ!`;
+      return `السلام علیکم! حمزہ پبلک ہائی اسکول کی طرف سے یاد دہانی کرائی جاتی ہے کہ براہِ کرم اپنے بچے ${student.name} (رول نمبر ${student.roll}، کلاس ${student.className}) کی ماہانہ فیس (روپے ${student.fee}) اس مہینے کی 2 سے 5 تاریخ کے درمیان جمع کروا دیں۔ آپ کے تعاون کا شکریہ!`;
     }
 
     function sendWhatsAppFee(studentId) {
@@ -311,23 +394,14 @@
 
     function doubleLockDelete(type, id, label) {
       if (!isAdmin()) return alert("صرف ایڈمن کو ڈیلیٹ کرنے کا اختیار ہے۔");
-      const first = confirm(`مرحلہ 1/2: کیا آپ واقعی "${label}" کو آرکائیو/حذف کرنا چاہتے ہیں؟`);
-      if (!first) return;
-      const typed = prompt(`مرحلہ 2/2: تصدیق کے لیے DELETE لکھیں:`);
-      if (typed !== "DELETE") return alert("تصدیق مکمل نہیں ہوئی، ریکارڈ محفوظ ہے۔");
+      if (!confirm(`مرحلہ 1/2: کیا آپ واقعی "${label}" کو آرکائیو/حذف کرنا چاہتے ہیں؟`)) return;
+      if (prompt("مرحلہ 2/2: تصدیق کے لیے DELETE لکھیں:") !== "DELETE") return alert("تصدیق مکمل نہیں ہوئی۔");
 
-      if (type === "student") {
-        const idx = state.students.findIndex(x => x.id === id);
-        if (idx > -1) {
-          state.archive.push({ type, item: state.students[idx], deletedAt: formatDateISO(getPKTDate()) });
-          state.students.splice(idx, 1);
-        }
-      } else if (type === "teacher") {
-        const idx = state.teachers.findIndex(x => x.id === id);
-        if (idx > -1) {
-          state.archive.push({ type, item: state.teachers[idx], deletedAt: formatDateISO(getPKTDate()) });
-          state.teachers.splice(idx, 1);
-        }
+      const list = type === "student" ? state.students : state.teachers;
+      const idx = list.findIndex(x => x.id === id);
+      if (idx > -1) {
+        state.archive.push({ type, item: list[idx], deletedAt: formatDateISO(getPKTDate()) });
+        list.splice(idx, 1);
       }
       saveState();
       render();
@@ -339,13 +413,9 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
-        if (targetType === "student") {
-          const s = state.students.find(x => x.id === id);
-          if (s) s.photo = reader.result;
-        } else {
-          const t = state.teachers.find(x => x.id === id);
-          if (t) t.photo = reader.result;
-        }
+        const list = targetType === "student" ? state.students : state.teachers;
+        const item = list.find(x => x.id === id);
+        if (item) item.photo = reader.result;
         saveState();
         render();
       };
@@ -377,13 +447,9 @@
       const s = state.students.find(x => x.id === studentId);
       if (!s) return;
 
-      const assignedTeacherId = state.classAssignments[s.className];
-      const canMarkTeacher = state.role === "teacher" && assignedTeacherId === state.activeTeacherId && iso === todayISO;
-      const canMarkAdmin = isAdmin() && (iso === todayISO || state.adminOverrideDate);
-
-      if (!canMarkTeacher && !canMarkAdmin) {
-        return alert("یہ تاریخ لاک ہے یا یہ کلاس آپ کے حوالے نہیں ہے۔ پرانی تاریخ صرف ایڈمن اوور رائیڈ سے بدل سکتا ہے۔");
-      }
+      const canTeacher = currentRole() === "teacher" && state.classAssignments[s.className] === state.activeTeacherId && iso === todayISO;
+      const canAdmin = isAdmin() && (iso === todayISO || state.adminOverrideDate);
+      if (!canTeacher && !canAdmin) return alert("یہ تاریخ لاک ہے یا یہ کلاس آپ کے حوالے نہیں ہے۔");
 
       const cur = s.att[iso];
       s.att[iso] = cur === "P" ? "A" : cur === "A" ? "" : "P";
@@ -397,11 +463,10 @@
       const t = state.teachers.find(x => x.id === teacherId);
       if (!t) return;
 
-      const isSelf = state.role === "teacher" && state.activeTeacherId === teacherId && iso === todayISO;
+      const canSelf = currentRole() === "teacher" && state.activeTeacherId === teacherId && iso === todayISO;
       const canAdmin = isAdmin() && (iso === todayISO || state.adminOverrideDate);
-      if (!isSelf && !canAdmin) {
-        return alert("اساتذہ صرف آج کی تاریخ میں اپنا پروفائل منتخب کر کے P/A لگا سکتے ہیں۔");
-      }
+      if (!canSelf && !canAdmin) return alert("اساتذہ صرف آج کی تاریخ میں اپنا پروفائل منتخب کر کے P/A لگا سکتے ہیں۔");
+
       const cur = t.att[iso];
       t.att[iso] = cur === "P" ? "A" : cur === "A" ? "" : "P";
       saveState();
@@ -453,7 +518,7 @@
 
     function addTestResult(e) {
       e.preventDefault();
-      if (!isAdmin() && state.role !== "teacher") return;
+      if (currentRole() === "parent") return;
       const fd = new FormData(e.target);
       state.tests.push({
         id: "tst_" + Date.now(),
@@ -475,7 +540,7 @@
       const teacher = state.teachers.find(t => t.id === state.activeTeacherId);
       state.feedbacks.unshift({
         id: "fb_" + Date.now(),
-        teacherName: teacher ? teacher.name : "استاد",
+        teacherName: teacher ? teacher.name : (state.session?.email || "استاد"),
         message: fd.get("message").trim(),
         date: formatDateISO(getPKTDate())
       });
@@ -486,7 +551,7 @@
 
     function addTimetableRow(e) {
       e.preventDefault();
-      if (!isAdmin()) return;
+      if (!isAdmin() || state.timetableApproved) return;
       const fd = new FormData(e.target);
       state.masterTimetable.push({
         period: fd.get("period").trim(),
@@ -495,7 +560,6 @@
         subject: fd.get("subject").trim(),
         teacher: fd.get("teacher").trim()
       });
-      state.timetableApproved = false;
       saveState();
       e.target.reset();
       render();
@@ -517,10 +581,11 @@
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          state = { ...structuredClone(defaultState), ...JSON.parse(reader.result) };
+          const keepSession = state.session;
+          state = { ...structuredClone(defaultState), ...JSON.parse(reader.result), session: keepSession };
           saveState();
           render();
-          alert("بیک اپ کامیابی سے بحال ہو گیا۔");
+          alert("بیک اپ بحال ہو گیا۔");
         } catch {
           alert("غلط JSON فائل۔");
         }
@@ -541,7 +606,7 @@
       ];
       const grid = document.getElementById("dashboardGrid");
       grid.innerHTML = tiles.map(t => {
-        if (state.role === "parent" && ["teacherAtt", "teachers", "feedback"].includes(t.id)) return "";
+        if (currentRole() === "parent" && ["teacherAtt", "teachers", "feedback", "permissions"].includes(t.id)) return "";
         const active = state.activeTab === t.id ? "active" : "";
         return `<button class="square-tile ${active}" onclick="state.activeTab='${t.id}';saveState();render();">
           <div class="icon">${t.icon}</div>
@@ -552,8 +617,7 @@
 
     function renderClassCards() {
       return `<div class="class-cards">${CLASSES.map(c => {
-        const tId = state.classAssignments[c];
-        const tName = state.teachers.find(t => t.id === tId)?.name || "غیر مقرر";
+        const tName = state.teachers.find(t => t.id === state.classAssignments[c])?.name || "غیر مقرر";
         return `<button class="class-card ${state.selectedClass === c ? "selected" : ""}" onclick="state.selectedClass='${c}';saveState();render();">
           <div><strong>${c}</strong></div>
           <div class="muted">${tName}</div>
@@ -565,10 +629,11 @@
       const container = document.getElementById("viewContainer");
       const { year, month, daysInMonth, label } = getMonthContext();
       const monthPrefix = `${year}-${String(month + 1).padStart(2, "0")}`;
+      const role = currentRole();
 
       if (state.activeTab === "studentAtt") {
-        if (state.role === "parent" && !state.parentPermissions.showAttendance) {
-          container.innerHTML = "<p>ایڈمن کی طرف سے پیرنٹس کے لیے حاضری فی الحال مخفی ہے۔</p>";
+        if (role === "parent" && !state.parentPermissions.showAttendance) {
+          container.innerHTML = "<p>حاضری فی الحال مخفی ہے۔</p>";
           return;
         }
         const students = state.students.filter(s => s.className === state.selectedClass);
@@ -614,7 +679,7 @@
       }
 
       if (state.activeTab === "fees") {
-        if (state.role === "parent" && !state.parentPermissions.showFees) {
+        if (role === "parent" && !state.parentPermissions.showFees) {
           container.innerHTML = "<p>فیس پروفائلز فی الحال مخفی ہیں۔</p>";
           return;
         }
@@ -652,16 +717,15 @@
         const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
         container.innerHTML = `
           <h2>اساتذہ الگ حاضری رجسٹر — ${label}</h2>
-          <p class="muted">اساتذہ اوپر ہیڈر سے اپنا پروفائل منتخب کر کے آج کی حاضری میں P / A لگا سکتے ہیں۔</p>
           <div class="table-wrap">
             <table>
               <thead><tr><th>استاد</th><th>حاضر دن</th>${days.map(d => `<th>${d}</th>`).join("")}</tr></thead>
               <tbody>
                 ${state.teachers.map(t => {
-                  const presentCount = Object.entries(t.att || {}).filter(([k, v]) => k.startsWith(monthPrefix) && v === "P").length;
+                  const count = Object.entries(t.att || {}).filter(([k, v]) => k.startsWith(monthPrefix) && v === "P").length;
                   return `<tr>
                     <td>${t.name}</td>
-                    <td><strong>${presentCount}</strong></td>
+                    <td><strong>${count}</strong></td>
                     ${days.map(d => {
                       const iso = `${monthPrefix}-${String(d).padStart(2, "0")}`;
                       const v = t.att[iso] || "";
@@ -689,7 +753,7 @@
             </form>` : ""}
           <div class="profile-grid">
             ${state.teachers.map(t => {
-              const presentCount = Object.entries(t.att || {}).filter(([k, v]) => k.startsWith(monthPrefix) && v === "P").length;
+              const count = Object.entries(t.att || {}).filter(([k, v]) => k.startsWith(monthPrefix) && v === "P").length;
               return `<div class="card">
                 <div class="row">
                   <img class="avatar" src="${t.photo || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect width='64' height='64' fill='%231e293b'/%3E%3C/svg%3E"}" alt="" />
@@ -698,7 +762,7 @@
                     <div class="muted">فون: ${t.phone} | تعلیم: ${t.education}</div>
                     <div class="muted">پیریڈز: ${t.periods}</div>
                     <div class="muted">سیلری: Rs. ${t.salary} (${t.salaryStatus})</div>
-                    <div class="muted">اس مہینے حاضری: <strong>${presentCount} دن</strong></div>
+                    <div class="muted">اس مہینے حاضری: <strong>${count} دن</strong></div>
                     <div class="muted">مزید: ${t.extra || "—"}</div>
                   </div>
                 </div>
@@ -715,15 +779,22 @@
       }
 
       if (state.activeTab === "tests") {
-        if (state.role === "parent" && !state.parentPermissions.showTests) {
+        if (role === "parent" && !state.parentPermissions.showTests) {
           container.innerHTML = "<p>ٹیسٹ رزلٹس فی الحال مخفی ہیں۔</p>";
           return;
         }
-        const rows = state.tests.filter(x => x.className === state.selectedClass);
+        const rows = state.tests.filter(x => x.className === state.selectedClass && (state.testFilter === "All" || x.type === state.testFilter));
         container.innerHTML = `
-          <h2>ویکلی و منتھلی ٹیسٹ رزلٹس</h2>
+          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;">
+            <h2 style="margin:0;">ویکلی و منتھلی ٹیسٹ رزلٹس</h2>
+            <div style="display:flex;gap:6px;">
+              <button onclick="state.testFilter='All';render();">سب</button>
+              <button onclick="state.testFilter='Weekly';render();">ویکلی</button>
+              <button onclick="state.testFilter='Monthly';render();">منتھلی</button>
+            </div>
+          </div>
           ${renderClassCards()}
-          ${state.role !== "parent" ? `
+          ${role !== "parent" ? `
             <form class="form-grid" onsubmit="addTestResult(event)">
               <select name="type">
                 <option value="Weekly">ویکلی ٹیسٹ</option>
@@ -745,7 +816,7 @@
       }
 
       if (state.activeTab === "timetable") {
-        if (state.role === "parent" && !state.parentPermissions.showTimetable) {
+        if (role === "parent" && !state.parentPermissions.showTimetable) {
           container.innerHTML = "<p>ٹائم ٹیبل فی الحال مخفی ہیں۔</p>";
           return;
         }
@@ -766,15 +837,17 @@
               <select name="className">${CLASSES.map(c => `<option ${c===state.selectedClass?"selected":""}>${c}</option>`).join("")}</select>
               <input name="subject" placeholder="مضمون" required />
               <input name="teacher" placeholder="استاد" required />
-              <button class="btn-green" type="submit">اوور آل میں شامل کریں</button>
+              <button class="btn-green" type="submit">قطار شامل کریں</button>
             </form>` : ""}
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>پیریڈ</th><th>وقت</th><th>کلاس</th><th>مضمون</th><th>استاد</th></tr></thead>
-              <tbody>
-                ${classRows.map(r => `<tr><td>${r.period}</td><td>${r.time}</td><td>${r.className}</td><td>${r.subject}</td><td>${r.teacher}</td></tr>`).join("") || "<tr><td colspan='5'>اس کلاس کا ٹائم ٹیبل ابھی شامل نہیں ہوا۔</td></tr>"}
-              </tbody>
-            </table>
+          <div class="tt-row-list">
+            ${classRows.map(r => `
+              <div class="tt-row">
+                <strong>${r.period}</strong>
+                <span>${r.time}</span>
+                <span class="pill">${r.className}</span>
+                <span>${r.subject}</span>
+                <span>${r.teacher}</span>
+              </div>`).join("") || "<div class='card'>اس کلاس کی ٹائم ٹیبل قطاریں ابھی شامل نہیں ہوئیں۔</div>"}
           </div>`;
       }
 
@@ -813,10 +886,17 @@
     }
 
     function render() {
+      const loggedIn = !!state.session;
+      document.getElementById("authGate").style.display = loggedIn ? "none" : "block";
+      document.getElementById("appHeader").style.display = loggedIn ? "flex" : "none";
+      document.getElementById("appShell").style.display = loggedIn ? "block" : "none";
+      if (!loggedIn) return;
+
       const now = getPKTDate();
       document.getElementById("clockText").textContent =
-        `PKT: ${now.toLocaleDateString("ur-PK", { weekday: "long", year: "numeric", month: "long", day: "numeric" })} | ایڈمن: ${ADMIN_EMAIL}`;
-      document.getElementById("roleSelect").value = state.role;
+        `PKT: ${now.toLocaleDateString("ur-PK", { weekday: "long", year: "numeric", month: "long", day: "numeric" })} | ${state.session.email}`;
+      document.getElementById("roleBadge").textContent =
+        `موجودہ موڈ: ${isAdmin() ? "ایڈمن" : currentRole() === "teacher" ? "استاد (Read-Only)" : "والدین"}`;
       document.getElementById("activeTeacherSelect").innerHTML = state.teachers
         .map(t => `<option value="${t.id}" ${state.activeTeacherId===t.id?"selected":""}>${t.name}</option>`).join("");
       document.getElementById("morningNoticeText").textContent = state.notice.text;
