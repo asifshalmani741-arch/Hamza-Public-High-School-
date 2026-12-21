@@ -1,912 +1,948 @@
 <!DOCTYPE html>
-<html lang="ur" dir="rtl">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>حمزہ پبلک ہائی اسکول — PWA</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f2942" />
+  <title>HPHS Portal — Hamza Public High School</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="logo.png" />
   <style>
     :root {
-      --bg: #0f172a;
-      --surface: #1e293b;
-      --surface-2: #0b1220;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --gold: #eab308;
-      --accent: #22c55e;
-      --danger: #ef4444;
-      --border: rgba(255,255,255,0.12);
-      --radius: 16px;
+      --navy: #0f2942;
+      --navy-2: #183d61;
+      --gold: #d4a017;
+      --bg: #f3f6fa;
+      --card: #ffffff;
+      --text: #162230;
+      --muted: #5c6d80;
+      --border: #dce3ec;
+      --ok: #15803d;
+      --warn: #b45309;
+      --bad: #b91c1c;
     }
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       margin: 0;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Nastaliq Urdu", sans-serif;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.55;
+      min-height: 100vh;
     }
     header {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      background: rgba(15, 23, 42, 0.94);
-      backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
+      position: sticky; top: 0; z-index: 30;
+      background: linear-gradient(135deg, var(--navy), var(--navy-2));
+      color: #fff;
+      padding: 12px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      box-shadow: 0 2px 10px rgba(15,41,66,.2);
     }
-    .brand h1 { margin: 0; font-size: 1.1rem; color: var(--gold); }
-    .brand small { color: var(--muted); font-size: 0.78rem; }
-    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    select, input, textarea, button {
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand img {
+      width: 40px; height: 40px; border-radius: 50%; object-fit: cover;
+      border: 2px solid var(--gold); background: #fff; flex-shrink: 0;
+    }
+    .brand h1 { margin: 0; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand small { display: block; font-size: 11px; color: #dbeafe; }
+    .hdr-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    button, select, input, textarea {
       font-family: inherit;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      padding: 8px 10px;
-      font-size: 0.9rem;
     }
-    button { cursor: pointer; font-weight: 600; transition: 0.15s ease; }
-    button:hover { filter: brightness(1.08); }
-    .btn-gold { background: var(--gold); color: #0f172a; border: none; }
-    .btn-green { background: var(--accent); color: #052e16; border: none; }
-    .btn-danger { background: var(--danger); color: #fff; border: none; }
-    .btn-ghost { background: transparent; }
-    main { max-width: 1180px; margin: 0 auto; padding: 16px; }
-    .auth-gate {
-      max-width: 440px;
-      margin: 42px auto;
-      background: var(--surface);
-      border: 1px solid rgba(234,179,8,0.45);
-      border-radius: var(--radius);
-      padding: 20px;
+    .btn {
+      border: none; border-radius: 8px; padding: 8px 12px; font-size: 13px; font-weight: 600;
+      cursor: pointer; background: var(--navy); color: #fff;
     }
-    .notice-banner {
-      background: linear-gradient(135deg, rgba(234,179,8,0.16), rgba(30,41,59,0.95));
-      border: 1px solid rgba(234,179,8,0.45);
-      border-radius: var(--radius);
-      padding: 14px 16px;
-      margin-bottom: 16px;
+    .btn.gold { background: var(--gold); color: #111827; }
+    .btn.ghost { background: rgba(255,255,255,.14); color: #fff; }
+    .btn.light { background: #e8eef5; color: var(--text); }
+    .btn.ok { background: var(--ok); color: #fff; }
+    .btn.bad { background: var(--bad); color: #fff; }
+    .btn.sm { padding: 5px 9px; font-size: 12px; }
+
+    .banner {
+      background: #fef3c7; color: #78350f; border-bottom: 1px solid #f59e0b;
+      padding: 9px 14px; font-size: 13px; display: none; align-items: center; justify-content: space-between; gap: 8px;
     }
-    .square-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
-      gap: 12px;
-      margin-bottom: 18px;
+    .banner.show { display: flex; }
+
+    .container { max-width: 1080px; margin: 0 auto; padding: 14px; }
+    .subbar {
+      display: none; align-items: center; justify-content: space-between; gap: 10px;
+      background: #fff; border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; margin-bottom: 14px;
     }
-    .square-tile {
-      aspect-ratio: 1 / 1;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      text-align: center;
-      padding: 10px;
-      color: var(--text);
+    .subbar.show { display: flex; }
+    .subbar-title { font-weight: 700; font-size: 15px; }
+
+    .grid-menu {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px;
     }
-    .square-tile.active {
-      border-color: var(--gold);
-      box-shadow: 0 0 0 2px rgba(234,179,8,0.28);
+    .tile {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 16px; text-align: left; cursor: pointer; transition: transform .12s, box-shadow .12s;
+      box-shadow: 0 1px 3px rgba(15,41,66,.06);
     }
-    .square-tile .icon { font-size: 1.7rem; }
-    .panel {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px;
-      margin-bottom: 16px;
-    }
-    .class-cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
-      gap: 8px;
-      margin: 10px 0 14px;
-    }
-    .class-card {
-      padding: 10px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      text-align: center;
-    }
-    .class-card.selected { border-color: var(--gold); background: rgba(234,179,8,0.16); }
-    .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); }
-    table { width: 100%; border-collapse: collapse; min-width: 720px; }
-    th, td {
-      border: 1px solid var(--border);
-      padding: 7px 8px;
-      text-align: center;
-      font-size: 0.85rem;
-    }
-    th { background: var(--surface-2); color: var(--gold); }
-    .att-btn {
-      min-width: 30px;
-      padding: 3px 5px;
-      font-size: 0.78rem;
-      border-radius: 6px;
-    }
-    .att-P { background: rgba(34,197,94,0.25); border-color: #22c55e; }
-    .att-A { background: rgba(239,68,68,0.25); border-color: #ef4444; }
-    .profile-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
-      gap: 12px;
-    }
+    .tile:active { transform: scale(.98); }
+    .tile .ico { font-size: 24px; margin-bottom: 8px; }
+    .tile .t { font-weight: 700; font-size: 14px; color: var(--navy); }
+    .tile .d { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
     .card {
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 3px rgba(15,41,66,.05);
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .row > * { flex: 1 1 180px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 14px; background: #fff; color: var(--text);
+    }
+    .list-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px;
+      margin-bottom: 8px; background: #fff; user-select: none; cursor: pointer;
     }
     .avatar {
-      width: 58px; height: 58px;
-      border-radius: 50%;
-      object-fit: cover;
-      border: 2px solid var(--gold);
-      background: #0f172a;
+      width: 46px; height: 46px; border-radius: 50%; object-fit: cover;
+      border: 1.5px solid var(--border); background: #eef2f7; flex-shrink: 0;
     }
-    .row { display: flex; gap: 10px; align-items: center; }
-    .muted { color: var(--muted); font-size: 0.85rem; }
     .pill {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 0.75rem;
-      background: rgba(234,179,8,0.16);
-      color: var(--gold);
+      display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: #e2e8f0; color: #1e293b;
     }
-    .form-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-      gap: 8px;
-      margin: 10px 0;
+    .pill.ok { background: #dcfce7; color: #166534; }
+    .pill.warn { background: #fef3c7; color: #92400e; }
+    .pill.bad { background: #fee2e2; color: #991b1b; }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+    table { width: 100%; border-collapse: collapse; min-width: 760px; font-size: 13px; }
+    th, td { border: 1px solid var(--border); padding: 8px; text-align: center; vertical-align: middle; }
+    th { background: #eef3f9; color: var(--navy); font-weight: 700; }
+    .cell-edit { min-height: 44px; cursor: pointer; border-radius: 6px; padding: 4px; }
+    .cell-edit:hover { background: #f1f5f9; }
+
+    .stepper {
+      border: 2px solid var(--navy); border-radius: 14px; padding: 16px; background: #fff;
+      text-align: center;
     }
-    .tt-row-list { display: flex; flex-direction: column; gap: 8px; }
-    .tt-row {
-      display: grid;
-      grid-template-columns: 90px 120px 85px 1fr 1fr;
-      gap: 8px;
-      align-items: center;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 10px 12px;
-      font-size: 0.88rem;
+    .stepper .big-avatar { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 3px solid var(--gold); margin: 0 auto 10px; display: block; }
+    .choice-group { display: flex; justify-content: center; gap: 10px; margin: 14px 0; }
+    .choice-btn { padding: 12px 22px; border-radius: 10px; border: 2px solid var(--border); background: #fff; font-weight: 700; cursor: pointer; }
+    .choice-btn.active-P { background: #dcfce7; border-color: var(--ok); color: var(--ok); }
+    .choice-btn.active-A { background: #fee2e2; border-color: var(--bad); color: var(--bad); }
+    .choice-btn.active-L { background: #fef3c7; border-color: var(--warn); color: var(--warn); }
+
+    /* Context / Long-press menu & Modals */
+    .overlay {
+      position: fixed; inset: 0; background: rgba(15,23,42,.55); z-index: 60;
+      display: none; align-items: center; justify-content: center; padding: 14px;
     }
-    @media (max-width: 720px) {
-      .tt-row { grid-template-columns: 1fr 1fr; }
+    .overlay.show { display: flex; }
+    .modal {
+      width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;
+      background: #fff; border-radius: 14px; padding: 16px; box-shadow: 0 20px 45px rgba(0,0,0,.25);
     }
+    .modal h3 { margin: 0 0 12px; color: var(--navy); }
     @media print {
-      header, .square-grid, .no-print, .class-cards, .form-grid, #authGate { display: none !important; }
-      body { background: #fff; color: #000; }
-      .panel, .card, .tt-row { background: #fff; color: #000; border-color: #999; }
+      header, .banner, .subbar, .no-print, .overlay { display: none !important; }
+      body { background: #fff; }
+      .card { border: none; box-shadow: none; padding: 0; }
     }
   </style>
 </head>
 <body>
-  <header id="appHeader" style="display:none;">
-    <div class="brand">
-      <h1>حمزہ پبلک ہائی اسکول</h1>
-      <small id="clockText">تاریخ لوڈ ہو رہی ہے...</small>
+  <header>
+    <div class="brand" onclick="goHome()" style="cursor:pointer;">
+      <img src="logo.png" alt="HPHS Logo" onerror="this.style.display='none'" />
+      <div>
+        <h1>Hamza Public High School</h1>
+        <small id="sessionBadge">Guest Mode • Read Only</small>
+      </div>
     </div>
-    <div class="toolbar no-print">
-      <span class="pill" id="roleBadge">موجودہ موڈ</span>
-      <select id="activeTeacherSelect" onchange="setActiveTeacher(this.value)"></select>
-      <button class="btn-ghost" onclick="logoutSession()">لاگ آؤٹ</button>
-      <button class="btn-ghost" onclick="exportBackup()">JSON بیک اپ</button>
-      <label class="btn-ghost" style="padding:8px 10px;border:1px solid var(--border);border-radius:10px;cursor:pointer;">
-        ری اسٹور <input type="file" accept=".json" hidden onchange="importBackup(event)" />
-      </label>
+    <div class="hdr-actions no-print">
+      <button class="btn gold sm" id="installBtn" style="display:none;">Install</button>
+      <button class="btn ghost sm" id="authBtn" onclick="openAuthModal()">Sign In</button>
     </div>
   </header>
 
-  <main>
-    <section class="auth-gate" id="authGate">
-      <h2 style="margin-top:0;color:var(--gold);">حمزہ پبلک ہائی اسکول — لاگ ان</h2>
-      <p class="muted">ایڈمن کے لیے صرف ای میل کافی ہے؛ دوسرے موبائل (اساتذہ/والدین) کے لیے ای میل اور پاسورڈ درکار ہے۔</p>
+  <div class="banner" id="feeBanner">
+    <span><strong>Fee Reminder (2nd–5th):</strong> Monthly fee collection window is active.</span>
+    <button class="btn sm" onclick="openView('fees')">Open Queue</button>
+  </div>
 
-      <div style="display:flex;gap:8px;margin-bottom:12px;">
-        <button class="btn-gold" style="flex:1;" onclick="toggleAuthTab('admin')">ایڈمن (صرف ای میل)</button>
-        <button class="btn-ghost" style="flex:1;" onclick="toggleAuthTab('staff')">استاد / والدین</button>
+  <div class="container">
+    <div class="subbar" id="subbar">
+      <button class="btn light sm" onclick="goBack()">← Back</button>
+      <span class="subbar-title" id="subbarTitle">Section</span>
+      <span class="pill" id="rolePill">VIEWER</span>
+    </div>
+
+    <!-- DASHBOARD -->
+    <section class="view active" id="view-home">
+      <div class="card">
+        <div class="row" style="align-items:center;">
+          <div>
+            <strong>Portal Status</strong>
+            <div style="font-size:13px;color:var(--muted);" id="reminderStatusText">Checking daily 8:30 AM attendance reminder...</div>
+          </div>
+          <div style="flex:0 0 auto;" class="row">
+            <button class="btn sm ok" onclick="selfMarkTeacherPresent()">Mark My Attendance (P)</button>
+            <button class="btn sm light" onclick="requestNotificationPermission()">Enable Alerts</button>
+          </div>
+        </div>
       </div>
 
-      <form id="adminEmailForm" onsubmit="loginAdminEmailOnly(event)" style="display:flex;flex-direction:column;gap:10px;">
-        <input id="adminEmailInput" type="email" placeholder="asifshalmani741@gmail.com" required />
-        <button class="btn-green" type="submit">ایڈمن ای میل سے داخل ہوں</button>
-      </form>
-
-      <form id="staffCredForm" onsubmit="loginStaffCredentials(event)" style="display:none;flex-direction:column;gap:10px;">
-        <select id="staffRoleType">
-          <option value="teacher">استاد (Read-Only + اپنی حاضری)</option>
-          <option value="parent">والدین (اجازت کے مطابق)</option>
-        </select>
-        <input id="staffEmailInput" type="email" placeholder="استاد یا والد کا ای میل" required />
-        <input id="staffPassInput" type="password" placeholder="پاسورڈ" required />
-        <button class="btn-gold" type="submit">ای میل اور پاسورڈ سے داخل ہوں</button>
-      </form>
+      <div class="grid-menu">
+        <div class="tile" onclick="openView('students')"><div class="ico">🎓</div><div class="t">Students</div><div class="d">Profiles, photos, contacts &amp; address</div></div>
+        <div class="tile" onclick="openView('teachers')"><div class="ico">👨‍🏫</div><div class="t">Teachers</div><div class="d">Assignments, attendance &amp; leaves</div></div>
+        <div class="tile" onclick="openView('parents')"><div class="ico">👪</div><div class="t">Parents</div><div class="d">Guardian directory &amp; WhatsApp</div></div>
+        <div class="tile" onclick="openView('timetable')"><div class="ico">🗓️</div><div class="t">Timetable</div><div class="d">KG–10th grid • Periods 1–8</div></div>
+        <div class="tile" onclick="openView('attendance')"><div class="ico">📋</div><div class="t">Attendance</div><div class="d">Register, Next stepper &amp; lock</div></div>
+        <div class="tile" onclick="openView('leaves')"><div class="ico">✉️</div><div class="t">Leave Requests</div><div class="d">Apply &amp; admin Approve/Reject</div></div>
+        <div class="tile" onclick="openView('fees')"><div class="ico">💳</div><div class="t">Fee Reminders</div><div class="d">2nd–5th WhatsApp dispatch</div></div>
+        <div class="tile" onclick="openView('results')"><div class="ico">📊</div><div class="t">Results</div><div class="d">External portal link in Chrome</div></div>
+        <div class="tile" onclick="openView('backup')"><div class="ico">💾</div><div class="t">Backup &amp; Admin</div><div class="d">JSON export, restore &amp; rules</div></div>
+      </div>
     </section>
 
-    <div id="appShell" style="display:none;">
-      <section class="notice-banner" id="morningNoticeBox">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
-          <strong>صبح کا نوٹس بورڈ</strong>
-          <span class="pill" id="noticeDateTag"></span>
+    <!-- STUDENTS -->
+    <section class="view" id="view-students">
+      <div class="card no-print">
+        <div class="row">
+          <input id="studentSearch" placeholder="Search by name, roll no, or class..." oninput="renderStudents()" />
+          <button class="btn admin-only" onclick="openStudentModal()">+ Add Student</button>
         </div>
-        <p id="morningNoticeText" style="margin:8px 0;"></p>
-        <div class="no-print" id="adminNoticeEditor" style="display:flex;gap:8px;flex-wrap:wrap;">
-          <input id="noticeInput" placeholder="نیا صبح کا نوٹس لکھیں..." style="flex:1;min-width:220px;" />
-          <button class="btn-gold" onclick="saveNotice()">نوٹس محفوظ کریں</button>
-        </div>
-      </section>
+        <small style="color:var(--muted);display:block;margin-top:6px;">Admin tip: Long-press (2–3s) any student card to Edit, Rename, or Delete.</small>
+      </div>
+      <div id="studentsList"></div>
+    </section>
 
-      <section class="square-grid no-print" id="dashboardGrid"></section>
-      <section class="panel" id="viewContainer"></section>
+    <!-- TEACHERS -->
+    <section class="view" id="view-teachers">
+      <div class="card no-print">
+        <div class="row">
+          <button class="btn admin-only" onclick="openTeacherModal()">+ Add Teacher</button>
+          <button class="btn light" onclick="openView('leaves')">Leave Approvals</button>
+        </div>
+        <small style="color:var(--muted);display:block;margin-top:6px;">Admin tip: Long-press (2–3s) any teacher card to Edit, Assign Class, or Delete.</small>
+      </div>
+      <div id="teachersList"></div>
+    </section>
+
+    <!-- PARENTS -->
+    <section class="view" id="view-parents">
+      <div class="card">
+        <strong>Parent &amp; WhatsApp Directory</strong>
+        <div style="font-size:12px;color:var(--muted);">Synced from student records. Long-press (admin) to edit contact.</div>
+      </div>
+      <div id="parentsList"></div>
+    </section>
+
+    <!-- TIMETABLE -->
+    <section class="view" id="view-timetable">
+      <div class="card no-print">
+        <div class="row" style="align-items:center;">
+          <div><strong>Master Timetable (KG–10th, Periods 1–8)</strong><br><small style="color:var(--muted);">Tap any cell (Admin) to enter Teacher Name &amp; Subject.</small></div>
+          <div style="flex:0 0 auto;"><button class="btn light sm" onclick="window.print()">Print Grid</button></div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="timetableTable"></table>
+      </div>
+    </section>
+
+    <!-- ATTENDANCE -->
+    <section class="view" id="view-attendance">
+      <div class="card no-print">
+        <div class="row">
+          <div>
+            <label>Class</label>
+            <select id="attClass" onchange="resetAttIndex(); renderAttendance();"></select>
+          </div>
+          <div>
+            <label>Date (Locked to Today for Teachers)</label>
+            <input type="date" id="attDate" onchange="renderAttendance()" />
+          </div>
+          <div>
+            <label>Mode</label>
+            <select id="attMode" onchange="renderAttendance()">
+              <option value="stepper">Guided Next Stepper</option>
+              <option value="register">Hard-Copy Register</option>
+            </select>
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn light sm" onclick="window.print()">Print Register</button>
+          <button class="btn ok sm" onclick="saveAttendanceBatch()">Save Attendance</button>
+        </div>
+      </div>
+
+      <div class="card" id="absentSummaryCard">
+        <strong>Absent &amp; Leave Summary (Selected Date)</strong>
+        <div id="absentSummaryList" style="margin-top:6px;font-size:13px;"></div>
+      </div>
+
+      <div id="attendanceBody"></div>
+    </section>
+
+    <!-- LEAVES -->
+    <section class="view" id="view-leaves">
+      <div class="card">
+        <strong>Apply for Teacher Leave</strong>
+        <div class="row" style="margin-top:8px;">
+          <input id="leaveTeacherName" placeholder="Teacher Name" />
+          <input type="date" id="leaveDate" />
+          <input id="leaveReason" placeholder="Reason" />
+          <button class="btn" onclick="submitLeaveRequest()">Submit Request</button>
+        </div>
+      </div>
+      <div id="leavesList"></div>
+    </section>
+
+    <!-- FEES -->
+    <section class="view" id="view-fees">
+      <div class="card">
+        <strong>Monthly Fee Reminders (2nd–5th)</strong>
+        <div style="font-size:13px;color:var(--muted);">One-click WhatsApp dispatch using guardian numbers stored in student profiles.</div>
+      </div>
+      <div id="feesList"></div>
+    </section>
+
+    <!-- RESULTS -->
+    <section class="view" id="view-results">
+      <div class="card">
+        <strong>Official Result Portal Link</strong>
+        <p style="font-size:13px;color:var(--muted);">Opens directly in Chrome where students enter Class &amp; Roll Number to view subject marks, total, percentage, grade, and position.</p>
+        <div class="row admin-only" style="margin-bottom:10px;">
+          <input id="resultUrlInput" placeholder="https://..." />
+          <button class="btn" onclick="saveResultUrl()">Save Link</button>
+        </div>
+        <button class="btn gold" onclick="openResultInChrome()">Open Results in Chrome</button>
+      </div>
+    </section>
+
+    <!-- BACKUP & ADMIN -->
+    <section class="view" id="view-backup">
+      <div class="card">
+        <strong>Local Backup &amp; Restore (JSON)</strong>
+        <p style="font-size:13px;color:var(--muted);">Save a backup file to your email/Drive before formatting your phone. Cloud sync (Firebase) can be attached later.</p>
+        <div class="row">
+          <button class="btn" onclick="exportBackup()">Export JSON Backup</button>
+          <label class="btn light" style="text-align:center;cursor:pointer;margin:0;">
+            Restore JSON Backup
+            <input type="file" accept="application/json" style="display:none;" onchange="importBackup(event)" />
+          </label>
+        </div>
+      </div>
+      <div class="card">
+        <strong>Security &amp; Role Policy</strong>
+        <ul style="margin:8px 0 0 18px;font-size:13px;color:var(--muted);">
+          <li>Central Admin Email: <code>asifshalmani741@gmail.com</code></li>
+          <li>Long-press (2–3s) CRUD &amp; date overrides are restricted to Admin.</li>
+          <li>Assigned Class Teachers can mark attendance for their assigned class on today's date.</li>
+        </ul>
+      </div>
+    </section>
+  </div>
+
+  <!-- AUTH MODAL -->
+  <div class="overlay" id="authModal">
+    <div class="modal">
+      <h3>Portal Sign In</h3>
+      <label>Email</label>
+      <input id="loginEmail" type="email" placeholder="asifshalmani741@gmail.com" />
+      <label style="margin-top:8px;">Role</label>
+      <select id="loginRole">
+        <option value="admin">Admin (requires asifshalmani741@gmail.com)</option>
+        <option value="teacher">Assigned Class Teacher</option>
+        <option value="viewer">Viewer / Parent</option>
+      </select>
+      <div id="teacherAssignWrap" style="margin-top:8px;display:none;">
+        <label>Assigned Class</label>
+        <select id="loginAssignedClass"></select>
+      </div>
+      <div class="row" style="margin-top:14px;">
+        <button class="btn" onclick="applyLogin()">Sign In</button>
+        <button class="btn light" onclick="closeModal('authModal')">Cancel</button>
+      </div>
     </div>
-  </main>
+  </div>
+
+  <!-- LONG PRESS ACTION MODAL -->
+  <div class="overlay" id="ctxModal">
+    <div class="modal">
+      <h3 id="ctxTitle">Admin Actions</h3>
+      <div class="row">
+        <button class="btn" id="ctxEditBtn">Edit / Rename</button>
+        <button class="btn bad" id="ctxDeleteBtn">Delete</button>
+        <button class="btn light" onclick="closeModal('ctxModal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STUDENT MODAL -->
+  <div class="overlay" id="studentModal">
+    <div class="modal">
+      <h3 id="studentModalTitle">Student Profile</h3>
+      <input type="hidden" id="stuId" />
+      <label>Student Name</label><input id="stuName" />
+      <div class="row" style="margin-top:8px;">
+        <div><label>Class</label><select id="stuClass"></select></div>
+        <div><label>Roll No</label><input id="stuRoll" /></div>
+      </div>
+      <label style="margin-top:8px;">Father Contact / WhatsApp</label><input id="stuPhone" placeholder="+92..." />
+      <label style="margin-top:8px;">Address</label><input id="stuAddress" placeholder="Village / Area" />
+      <label style="margin-top:8px;">Photo (Image File)</label><input id="stuPhotoFile" type="file" accept="image/*" />
+      <div class="row" style="margin-top:14px;">
+        <button class="btn ok" onclick="saveStudent()">Save Student</button>
+        <button class="btn light" onclick="closeModal('studentModal')">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TEACHER MODAL -->
+  <div class="overlay" id="teacherModal">
+    <div class="modal">
+      <h3 id="teacherModalTitle">Teacher Profile</h3>
+      <input type="hidden" id="teaId" />
+      <label>Teacher Name</label><input id="teaName" />
+      <label style="margin-top:8px;">Assigned Class</label><select id="teaClass"></select>
+      <label style="margin-top:8px;">Phone / WhatsApp</label><input id="teaPhone" />
+      <div class="row" style="margin-top:14px;">
+        <button class="btn ok" onclick="saveTeacher()">Save Teacher</button>
+        <button class="btn light" onclick="closeModal('teacherModal')">Cancel</button>
+      </div>
+    </div>
+  </div>
 
   <script>
     const ADMIN_EMAIL = "asifshalmani741@gmail.com";
-    const CLASSES = ["KG", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th"];
-    const STORAGE_KEY = "hphs_pwa_v3";
+    const CLASSES = ["KG","1st","2nd","3rd","4th","5th","6th","7th","8th","9th","10th"];
+    const PERIODS = ["P1","P2","P3","P4","P5","P6","P7","P8"];
+    const STORAGE_KEY = "hphs_portal_v2";
 
-    function getPKTDate() {
-      const now = new Date();
-      return new Date(now.toLocaleString("en-US", { timeZone: "Asia/Karachi" }));
-    }
+    const todayISO = () => new Date().toISOString().slice(0,10);
 
-    function formatDateISO(d) {
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, "0");
-      const day = String(d.getDate()).padStart(2, "0");
-      return `${y}-${m}-${day}`;
-    }
-
-    const defaultState = {
-      session: null, // { role: "admin"|"teacher"|"parent", email: string }
-      activeTab: "studentAtt",
-      selectedClass: "KG",
-      testFilter: "All",
-      monthOffset: 0,
-      activeTeacherId: "t1",
-      adminOverrideDate: false,
-      notice: {
-        text: "السلام علیکم! آج صبح کی اسمبلی وقت پر ہوگی۔ تمام کلاس ٹیچرز اپنی کلاس کی حاضری اور فیڈ بیک مکمل کریں۔",
-        updatedAt: formatDateISO(getPKTDate())
-      },
-      parentPermissions: {
-        showAttendance: true,
-        showFees: true,
-        showTests: true,
-        showTimetable: true
-      },
-      teachers: [
-        { id: "t1", name: "آصف شلمانی", phone: "03000000000", education: "M.Sc Maths", periods: "KG-10th Maths", salary: 35000, salaryStatus: "ادا شدہ", extra: "ایڈمن / پرنسپل", photo: "", att: {} },
-        { id: "t2", name: "ڈاکٹر صائب", phone: "03000000001", education: "M.Sc / Bio", periods: "7th-9th Science", salary: 30000, salaryStatus: "زیر التواء", extra: "سائنس انچارج", photo: "", att: {} },
-        { id: "t3", name: "سجاد علی", phone: "03000000002", education: "M.Sc / B.Ed", periods: "Physics & Grammar", salary: 28000, salaryStatus: "زیر التواء", extra: "", photo: "", att: {} },
-        { id: "t4", name: "ہدایت", phone: "03000000003", education: "M.A Maths", periods: "Maths & Urdu", salary: 26000, salaryStatus: "زیر التواء", extra: "", photo: "", att: {} },
-        { id: "t5", name: "ضیاء اللہ", phone: "03000000004", education: "M.A Pak Studies", periods: "Pakistan Studies", salary: 25000, salaryStatus: "زیر التواء", extra: "", photo: "", att: {} },
-        { id: "t6", name: "ابوزر", phone: "03000000005", education: "B.A", periods: "Grammar", salary: 22000, salaryStatus: "زیر التواء", extra: "", photo: "", att: {} },
-        { id: "t7", name: "زبی اللہ", phone: "03000000006", education: "M.A English", periods: "English Grammar", salary: 24000, salaryStatus: "زیر التواء", extra: "", photo: "", att: {} },
-        { id: "t8", name: "ظبیح اللہ", phone: "03000000007", education: "M.A English", periods: "English Grammar", salary: 24000, salaryStatus: "زیر التواء", extra: "", photo: "", att: {} },
-        { id: "t9", name: "گل زمین", phone: "03000000008", education: "B.A / B.Ed", periods: "General", salary: 22000, salaryStatus: "زیر التواء", extra: "", photo: "", att: {} }
-      ],
-      classAssignments: {
-        "KG": "t1", "1st": "t4", "2nd": "t6", "3rd": "t7", "4th": "t8",
-        "5th": "t4", "6th": "t9", "7th": "t2", "8th": "t2", "9th": "t3", "10th": "t1"
-      },
-      students: [
-        { id: "s1", className: "KG", roll: "01", name: "احمد خان", father: "شاہد خان", whatsapp: "923000000000", address: "لوے شلمان، ولی محمد کور", fee: 1200, feePaid: false, photo: "", att: {} }
-      ],
-      tests: [],
-      feedbacks: [],
-      archive: [],
-      masterTimetable: [
-        { period: "1st", time: "08:00-08:40", className: "KG", subject: "اردو / قاعدہ", teacher: "آصف شلمانی" },
-        { period: "2nd", time: "08:40-09:20", className: "1st", subject: "ریاضی", teacher: "ہدایت" },
-        { period: "1st", time: "08:00-08:40", className: "7th", subject: "سائنس", teacher: "ڈاکٹر صائب" }
-      ],
-      timetableApproved: false
-    };
+    const defaultState = () => ({
+      session: { email: "", role: "viewer", assignedClass: "5th" },
+      students: [],
+      teachers: [],
+      timetable: Object.fromEntries(CLASSES.map(c => [c, Object.fromEntries(PERIODS.map(p => [p, ""]))])),
+      attendance: {}, // key: `${date}__${cls}` -> { [stuId]: 'P'|'A'|'L' }
+      teacherAttendance: {}, // key: `${date}` -> { [teacherName]: 'P' }
+      leaves: [],
+      resultUrl: ""
+    });
 
     let state = loadState();
+    let historyStack = ["home"];
+    let attIndex = 0;
+    let deferredPrompt = null;
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return structuredClone(defaultState);
-        return { ...structuredClone(defaultState), ...JSON.parse(raw) };
-      } catch {
-        return structuredClone(defaultState);
-      }
+        if (!raw) return defaultState();
+        return { ...defaultState(), ...JSON.parse(raw) };
+      } catch { return defaultState(); }
     }
-
     function saveState() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
+    const isAdmin = () => state.session.role === "admin" && state.session.email.trim().toLowerCase() === ADMIN_EMAIL;
 
-    function currentRole() { return state.session?.role || "parent"; }
-    function isAdmin() { return currentRole() === "admin"; }
-
-    function toggleAuthTab(tab) {
-      document.getElementById("adminEmailForm").style.display = tab === "admin" ? "flex" : "none";
-      document.getElementById("staffCredForm").style.display = tab === "staff" ? "flex" : "none";
-    }
-
-    function loginAdminEmailOnly(e) {
-      e.preventDefault();
-      const email = document.getElementById("adminEmailInput").value.trim().toLowerCase();
-      if (email !== ADMIN_EMAIL.toLowerCase()) {
-        return alert(`ایڈمن رسائی صرف ${ADMIN_EMAIL} کے لیے ہے۔ دوسرے صارفین ای میل اور پاسورڈ استعمال کریں۔`);
-      }
-      state.session = { role: "admin", email };
-      saveState();
-      render();
-    }
-
-    function loginStaffCredentials(e) {
-      e.preventDefault();
-      const role = document.getElementById("staffRoleType").value;
-      const email = document.getElementById("staffEmailInput").value.trim().toLowerCase();
-      const pass = document.getElementById("staffPassInput").value.trim();
-      if (!email || pass.length < 4) {
-        return alert("درست ای میل اور کم از کم 4 حروف کا پاسورڈ درج کریں۔");
-      }
-      state.session = { role, email };
-      if (role === "parent" && ["teacherAtt", "teachers", "feedback", "permissions"].includes(state.activeTab)) {
-        state.activeTab = "fees";
-      }
-      saveState();
-      render();
-    }
-
-    function logoutSession() {
-      state.session = null;
-      saveState();
-      render();
-    }
-
-    function setActiveTeacher(id) {
-      state.activeTeacherId = id;
-      saveState();
-      render();
-    }
-
-    function buildFeeWhatsAppMessage(student) {
-      return `السلام علیکم! حمزہ پبلک ہائی اسکول کی طرف سے یاد دہانی کرائی جاتی ہے کہ براہِ کرم اپنے بچے ${student.name} (رول نمبر ${student.roll}، کلاس ${student.className}) کی ماہانہ فیس (روپے ${student.fee}) اس مہینے کی 2 سے 5 تاریخ کے درمیان جمع کروا دیں۔ آپ کے تعاون کا شکریہ!`;
-    }
-
-    function sendWhatsAppFee(studentId) {
-      const s = state.students.find(x => x.id === studentId);
-      if (!s) return;
-      const phone = (s.whatsapp || "").replace(/\D/g, "");
-      const msg = encodeURIComponent(buildFeeWhatsAppMessage(s));
-      window.open(`https://wa.me/${phone}?text=${msg}`, "_blank");
-    }
-
-    function doubleLockDelete(type, id, label) {
-      if (!isAdmin()) return alert("صرف ایڈمن کو ڈیلیٹ کرنے کا اختیار ہے۔");
-      if (!confirm(`مرحلہ 1/2: کیا آپ واقعی "${label}" کو آرکائیو/حذف کرنا چاہتے ہیں؟`)) return;
-      if (prompt("مرحلہ 2/2: تصدیق کے لیے DELETE لکھیں:") !== "DELETE") return alert("تصدیق مکمل نہیں ہوئی۔");
-
-      const list = type === "student" ? state.students : state.teachers;
-      const idx = list.findIndex(x => x.id === id);
-      if (idx > -1) {
-        state.archive.push({ type, item: list[idx], deletedAt: formatDateISO(getPKTDate()) });
-        list.splice(idx, 1);
-      }
-      saveState();
-      render();
-    }
-
-    function handlePhotoUpload(e, targetType, id) {
-      if (!isAdmin()) return alert("تصویر صرف ایڈمن کے موبائل سے اپ لوڈ ہو سکتی ہے۔");
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const list = targetType === "student" ? state.students : state.teachers;
-        const item = list.find(x => x.id === id);
-        if (item) item.photo = reader.result;
-        saveState();
-        render();
+    function initSelects() {
+      const fill = (id, arr) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.innerHTML = arr.map(v => `<option value="${v}">${v}</option>`).join("");
       };
-      reader.readAsDataURL(file);
+      fill("stuClass", CLASSES);
+      fill("teaClass", CLASSES);
+      fill("attClass", CLASSES);
+      fill("loginAssignedClass", CLASSES);
+      document.getElementById("attDate").value = todayISO();
+      document.getElementById("leaveDate").value = todayISO();
+      document.getElementById("resultUrlInput").value = state.resultUrl || "";
     }
 
-    function saveNotice() {
+    function applyRoleUI() {
+      const admin = isAdmin();
+      document.querySelectorAll(".admin-only").forEach(el => {
+        el.style.display = admin ? "" : "none";
+      });
+      const badge = document.getElementById("sessionBadge");
+      const pill = document.getElementById("rolePill");
+      const authBtn = document.getElementById("authBtn");
+      if (admin) {
+        badge.textContent = `Admin • ${state.session.email}`;
+        pill.textContent = "ADMIN";
+        authBtn.textContent = "Sign Out";
+      } else if (state.session.role === "teacher") {
+        badge.textContent = `Teacher • Class ${state.session.assignedClass}`;
+        pill.textContent = `TEACHER (${state.session.assignedClass})`;
+        authBtn.textContent = "Sign Out";
+      } else {
+        badge.textContent = "Guest Mode • Read Only";
+        pill.textContent = "VIEWER";
+        authBtn.textContent = "Sign In";
+      }
+
+      const attDateEl = document.getElementById("attDate");
+      attDateEl.disabled = !admin;
+      if (!admin) attDateEl.value = todayISO();
+
+      const attClassEl = document.getElementById("attClass");
+      if (state.session.role === "teacher" && !admin) {
+        attClassEl.value = state.session.assignedClass;
+        attClassEl.disabled = true;
+      } else {
+        attClassEl.disabled = false;
+      }
+    }
+
+    function openView(name, push = true) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      const target = document.getElementById("view-" + name);
+      if (target) target.classList.add("active");
+      const isHome = name === "home";
+      document.getElementById("subbar").classList.toggle("show", !isHome);
+      document.getElementById("subbarTitle").textContent = name.toUpperCase();
+      if (push && historyStack[historyStack.length - 1] !== name) historyStack.push(name);
+      renderCurrentView(name);
+    }
+    function goHome() { historyStack = ["home"]; openView("home", false); }
+    function goBack() {
+      if (historyStack.length > 1) historyStack.pop();
+      openView(historyStack[historyStack.length - 1] || "home", false);
+    }
+    function renderCurrentView(name) {
+      applyRoleUI();
+      if (name === "students") renderStudents();
+      if (name === "teachers") renderTeachers();
+      if (name === "parents") renderParents();
+      if (name === "timetable") renderTimetable();
+      if (name === "attendance") renderAttendance();
+      if (name === "leaves") renderLeaves();
+      if (name === "fees") renderFees();
+    }
+
+    function openAuthModal() {
+      if (state.session.role !== "viewer" || state.session.email) {
+        state.session = { email: "", role: "viewer", assignedClass: "5th" };
+        saveState(); applyRoleUI(); return;
+      }
+      document.getElementById("authModal").classList.add("show");
+    }
+    document.getElementById("loginRole").addEventListener("change", e => {
+      document.getElementById("teacherAssignWrap").style.display = e.target.value === "teacher" ? "block" : "none";
+    });
+    function applyLogin() {
+      const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+      const role = document.getElementById("loginRole").value;
+      const assignedClass = document.getElementById("loginAssignedClass").value;
+      if (role === "admin" && email !== ADMIN_EMAIL) {
+        alert(`Admin access is restricted to ${ADMIN_EMAIL}`);
+        return;
+      }
+      state.session = { email, role, assignedClass };
+      saveState();
+      closeModal("authModal");
+      applyRoleUI();
+    }
+    function closeModal(id) { document.getElementById(id).classList.remove("show"); }
+
+    function attachLongPress(el, onLongPress) {
+      let timer = null;
+      const start = () => {
+        if (!isAdmin()) return;
+        timer = setTimeout(() => { timer = null; onLongPress(); }, 2200);
+      };
+      const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
+      el.addEventListener("pointerdown", start);
+      el.addEventListener("pointerup", cancel);
+      el.addEventListener("pointerleave", cancel);
+      el.addEventListener("pointercancel", cancel);
+    }
+    function showContextMenu(title, onEdit, onDelete) {
       if (!isAdmin()) return;
-      const val = document.getElementById("noticeInput").value.trim();
-      if (!val) return;
-      state.notice = { text: val, updatedAt: formatDateISO(getPKTDate()) };
-      saveState();
-      render();
+      document.getElementById("ctxTitle").textContent = title;
+      document.getElementById("ctxEditBtn").onclick = () => { closeModal("ctxModal"); onEdit(); };
+      document.getElementById("ctxDeleteBtn").onclick = () => { closeModal("ctxModal"); onDelete(); };
+      document.getElementById("ctxModal").classList.add("show");
     }
 
-    function getMonthContext() {
-      const base = getPKTDate();
-      const target = new Date(base.getFullYear(), base.getMonth() + state.monthOffset, 1);
-      const year = target.getFullYear();
-      const month = target.getMonth();
-      const daysInMonth = new Date(year, month + 1, 0).getDate();
-      const label = target.toLocaleDateString("ur-PK", { year: "numeric", month: "long" });
-      return { year, month, daysInMonth, label, todayISO: formatDateISO(base) };
+    function fileToDataURL(file) {
+      return new Promise(resolve => {
+        if (!file) return resolve("");
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.readAsDataURL(file);
+      });
     }
 
-    function toggleStudentAtt(studentId, day) {
-      const { year, month, todayISO } = getMonthContext();
-      const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-      const s = state.students.find(x => x.id === studentId);
-      if (!s) return;
-
-      const canTeacher = currentRole() === "teacher" && state.classAssignments[s.className] === state.activeTeacherId && iso === todayISO;
-      const canAdmin = isAdmin() && (iso === todayISO || state.adminOverrideDate);
-      if (!canTeacher && !canAdmin) return alert("یہ تاریخ لاک ہے یا یہ کلاس آپ کے حوالے نہیں ہے۔");
-
-      const cur = s.att[iso];
-      s.att[iso] = cur === "P" ? "A" : cur === "A" ? "" : "P";
-      saveState();
-      render();
+    // STUDENTS
+    function openStudentModal(stu = null) {
+      if (!isAdmin()) return alert("Admin only.");
+      document.getElementById("stuId").value = stu ? stu.id : "";
+      document.getElementById("stuName").value = stu ? stu.name : "";
+      document.getElementById("stuClass").value = stu ? stu.class : "KG";
+      document.getElementById("stuRoll").value = stu ? stu.roll : "";
+      document.getElementById("stuPhone").value = stu ? stu.phone : "";
+      document.getElementById("stuAddress").value = stu ? stu.address : "";
+      document.getElementById("stuPhotoFile").value = "";
+      document.getElementById("studentModal").classList.add("show");
     }
-
-    function toggleTeacherAtt(teacherId, day) {
-      const { year, month, todayISO } = getMonthContext();
-      const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-      const t = state.teachers.find(x => x.id === teacherId);
-      if (!t) return;
-
-      const canSelf = currentRole() === "teacher" && state.activeTeacherId === teacherId && iso === todayISO;
-      const canAdmin = isAdmin() && (iso === todayISO || state.adminOverrideDate);
-      if (!canSelf && !canAdmin) return alert("اساتذہ صرف آج کی تاریخ میں اپنا پروفائل منتخب کر کے P/A لگا سکتے ہیں۔");
-
-      const cur = t.att[iso];
-      t.att[iso] = cur === "P" ? "A" : cur === "A" ? "" : "P";
-      saveState();
-      render();
-    }
-
-    function addStudentQuick(e) {
-      e.preventDefault();
+    async function saveStudent() {
       if (!isAdmin()) return;
-      const fd = new FormData(e.target);
-      state.students.push({
-        id: "s_" + Date.now(),
-        className: state.selectedClass,
-        roll: fd.get("roll").trim(),
-        name: fd.get("name").trim(),
-        father: fd.get("father").trim(),
-        whatsapp: fd.get("whatsapp").trim(),
-        address: fd.get("address").trim(),
-        fee: Number(fd.get("fee") || 0),
-        feePaid: false,
-        photo: "",
-        att: {}
+      const id = document.getElementById("stuId").value || ("stu_" + Date.now());
+      const existing = state.students.find(s => s.id === id);
+      const file = document.getElementById("stuPhotoFile").files[0];
+      const photo = file ? await fileToDataURL(file) : (existing ? existing.photo : "");
+      const record = {
+        id,
+        name: document.getElementById("stuName").value.trim(),
+        class: document.getElementById("stuClass").value,
+        roll: document.getElementById("stuRoll").value.trim(),
+        phone: document.getElementById("stuPhone").value.trim(),
+        address: document.getElementById("stuAddress").value.trim(),
+        photo
+      };
+      if (!record.name) return alert("Name is required.");
+      if (existing) state.students = state.students.map(s => s.id === id ? record : s);
+      else state.students.push(record);
+      saveState(); closeModal("studentModal"); renderStudents();
+    }
+    function renderStudents() {
+      const q = (document.getElementById("studentSearch").value || "").toLowerCase();
+      const wrap = document.getElementById("studentsList");
+      const list = state.students.filter(s => `${s.name} ${s.class} ${s.roll}`.toLowerCase().includes(q));
+      wrap.innerHTML = "";
+      if (!list.length) { wrap.innerHTML = `<div class="card">No student profiles yet.</div>`; return; }
+      list.forEach(s => {
+        const div = document.createElement("div");
+        div.className = "list-item";
+        div.innerHTML = `
+          <div style="display:flex;align-items:center;gap:10px;">
+            <img class="avatar" src="${s.photo || 'logo.png'}" onerror="this.src='logo.png'" />
+            <div>
+              <strong>${escapeHtml(s.name)}</strong> <span class="pill">${s.class} • Roll ${escapeHtml(s.roll || '-')}</span>
+              <div style="font-size:12px;color:var(--muted);">WhatsApp: ${escapeHtml(s.phone || '-')} • ${escapeHtml(s.address || '-')}</div>
+            </div>
+          </div>`;
+        attachLongPress(div, () => showContextMenu(
+          `Student: ${s.name}`,
+          () => openStudentModal(s),
+          () => { state.students = state.students.filter(x => x.id !== s.id); saveState(); renderStudents(); }
+        ));
+        wrap.appendChild(div);
       });
-      saveState();
-      e.target.reset();
-      render();
     }
 
-    function addTeacherQuick(e) {
-      e.preventDefault();
+    // TEACHERS
+    function openTeacherModal(t = null) {
+      if (!isAdmin()) return alert("Admin only.");
+      document.getElementById("teaId").value = t ? t.id : "";
+      document.getElementById("teaName").value = t ? t.name : "";
+      document.getElementById("teaClass").value = t ? t.assignedClass : "5th";
+      document.getElementById("teaPhone").value = t ? t.phone : "";
+      document.getElementById("teacherModal").classList.add("show");
+    }
+    function saveTeacher() {
       if (!isAdmin()) return;
-      const fd = new FormData(e.target);
-      state.teachers.push({
-        id: "t_" + Date.now(),
-        name: fd.get("name").trim(),
-        phone: fd.get("phone").trim(),
-        education: fd.get("education").trim(),
-        periods: fd.get("periods").trim(),
-        salary: Number(fd.get("salary") || 0),
-        salaryStatus: "زیر التواء",
-        extra: fd.get("extra").trim(),
-        photo: "",
-        att: {}
+      const id = document.getElementById("teaId").value || ("tea_" + Date.now());
+      const record = {
+        id,
+        name: document.getElementById("teaName").value.trim(),
+        assignedClass: document.getElementById("teaClass").value,
+        phone: document.getElementById("teaPhone").value.trim()
+      };
+      if (!record.name) return alert("Teacher name required.");
+      const idx = state.teachers.findIndex(x => x.id === id);
+      if (idx >= 0) state.teachers[idx] = record; else state.teachers.push(record);
+      saveState(); closeModal("teacherModal"); renderTeachers();
+    }
+    function renderTeachers() {
+      const wrap = document.getElementById("teachersList");
+      const todayAtt = state.teacherAttendance[todayISO()] || {};
+      wrap.innerHTML = "";
+      if (!state.teachers.length) { wrap.innerHTML = `<div class="card">No teachers added yet.</div>`; return; }
+      state.teachers.forEach(t => {
+        const present = todayAtt[t.name] === "P";
+        const div = document.createElement("div");
+        div.className = "list-item";
+        div.innerHTML = `
+          <div>
+            <strong>${escapeHtml(t.name)}</strong> <span class="pill">Class ${t.assignedClass}</span>
+            <div style="font-size:12px;color:var(--muted);">${escapeHtml(t.phone || '-')}</div>
+          </div>
+          <span class="pill ${present ? 'ok' : 'warn'}">${present ? 'Present Today' : 'Pending'}</span>`;
+        attachLongPress(div, () => showContextMenu(
+          `Teacher: ${t.name}`,
+          () => openTeacherModal(t),
+          () => { state.teachers = state.teachers.filter(x => x.id !== t.id); saveState(); renderTeachers(); }
+        ));
+        wrap.appendChild(div);
       });
-      saveState();
-      e.target.reset();
-      render();
     }
 
-    function addTestResult(e) {
-      e.preventDefault();
-      if (currentRole() === "parent") return;
-      const fd = new FormData(e.target);
-      state.tests.push({
-        id: "tst_" + Date.now(),
-        type: fd.get("type"),
-        className: state.selectedClass,
-        studentName: fd.get("studentName").trim(),
-        subject: fd.get("subject").trim(),
-        marks: fd.get("marks").trim(),
-        date: formatDateISO(getPKTDate())
+    // PARENTS
+    function renderParents() {
+      const wrap = document.getElementById("parentsList");
+      wrap.innerHTML = state.students.length ? state.students.map(s => `
+        <div class="list-item">
+          <div>
+            <strong>Guardian of ${escapeHtml(s.name)}</strong> <span class="pill">${s.class}</span>
+            <div style="font-size:12px;color:var(--muted);">WhatsApp: ${escapeHtml(s.phone || 'Not set')} • ${escapeHtml(s.address || '-')}</div>
+          </div>
+        </div>
+      `).join("") : `<div class="card">No guardian records yet.</div>`;
+    }
+
+    // TIMETABLE
+    function renderTimetable() {
+      const tbl = document.getElementById("timetableTable");
+      let html = "<thead><tr><th>Class</th>" + PERIODS.map(p => `<th>${p}</th>`).join("") + "</tr></thead><tbody>";
+      CLASSES.forEach(c => {
+        html += `<tr><th>${c}</th>`;
+        PERIODS.forEach(p => {
+          const val = (state.timetable[c] && state.timetable[c][p]) || "";
+          html += `<td><div class="cell-edit" onclick="editCell('${c}','${p}')">${escapeHtml(val || "—")}</div></td>`;
+        });
+        html += "</tr>";
       });
-      saveState();
-      e.target.reset();
-      render();
+      html += "</tbody>";
+      tbl.innerHTML = html;
+    }
+    function editCell(cls, period) {
+      if (!isAdmin()) return alert("Only Admin can edit the timetable.");
+      const current = (state.timetable[cls] && state.timetable[cls][period]) || "";
+      const next = prompt(`Enter Teacher & Subject for ${cls} (${period}):`, current);
+      if (next === null) return;
+      state.timetable[cls][period] = next.trim();
+      saveState(); renderTimetable();
     }
 
-    function addFeedback(e) {
-      e.preventDefault();
-      const fd = new FormData(e.target);
-      const teacher = state.teachers.find(t => t.id === state.activeTeacherId);
-      state.feedbacks.unshift({
-        id: "fb_" + Date.now(),
-        teacherName: teacher ? teacher.name : (state.session?.email || "استاد"),
-        message: fd.get("message").trim(),
-        date: formatDateISO(getPKTDate())
+    // ATTENDANCE
+    function resetAttIndex() { attIndex = 0; }
+    function getClassStudents(cls) { return state.students.filter(s => s.class === cls); }
+    function renderAttendance() {
+      const cls = document.getElementById("attClass").value;
+      const date = document.getElementById("attDate").value || todayISO();
+      const mode = document.getElementById("attMode").value;
+      const key = `${date}__${cls}`;
+      if (!state.attendance[key]) state.attendance[key] = {};
+      const rec = state.attendance[key];
+
+      // Absent/Leave summary across all classes for selected date
+      const summary = [];
+      CLASSES.forEach(c => {
+        const map = state.attendance[`${date}__${c}`] || {};
+        state.students.filter(s => s.class === c).forEach(s => {
+          if (map[s.id] === "A" || map[s.id] === "L") {
+            summary.push(`${c}: ${s.name} (${map[s.id] === "A" ? "Absent" : "Leave"})`);
+          }
+        });
       });
+      document.getElementById("absentSummaryList").innerHTML = summary.length
+        ? summary.map(x => `<span class="pill bad" style="margin:2px;">${escapeHtml(x)}</span>`).join(" ")
+        : `<span style="color:var(--muted);">No absentees or leaves recorded.</span>`;
+
+      const list = getClassStudents(cls);
+      const body = document.getElementById("attendanceBody");
+      if (!list.length) {
+        body.innerHTML = `<div class="card">No students in class ${cls}.</div>`;
+        return;
+      }
+
+      const canMark = isAdmin() || (state.session.role === "teacher" && state.session.assignedClass === cls && date === todayISO());
+
+      if (mode === "stepper") {
+        if (attIndex >= list.length) attIndex = 0;
+        const s = list[attIndex];
+        const cur = rec[s.id] || "";
+        body.innerHTML = `
+          <div class="stepper">
+            <div style="font-size:12px;color:var(--muted);">Student ${attIndex + 1} of ${list.length} • ${cls}</div>
+            <img class="big-avatar" src="${s.photo || 'logo.png'}" onerror="this.src='logo.png'" />
+            <h3 style="margin:4px 0;">${escapeHtml(s.name)}</h3>
+            <div style="font-size:13px;color:var(--muted);">Roll: ${escapeHtml(s.roll || '-')}</div>
+            <div class="choice-group">
+              <button class="choice-btn ${cur==='P'?'active-P':''}" ${canMark?'':'disabled'} onclick="markStu('${key}','${s.id}','P',true)">P (Present)</button>
+              <button class="choice-btn ${cur==='A'?'active-A':''}" ${canMark?'':'disabled'} onclick="markStu('${key}','${s.id}','A',true)">A (Absent)</button>
+              <button class="choice-btn ${cur==='L'?'active-L':''}" ${canMark?'':'disabled'} onclick="markStu('${key}','${s.id}','L',true)">L (Leave)</button>
+            </div>
+            <div class="row" style="justify-content:center;">
+              <button class="btn light" onclick="attIndex=Math.max(0,attIndex-1);renderAttendance();">Previous</button>
+              <button class="btn" onclick="attIndex=(attIndex+1)%${list.length};renderAttendance();">Next →</button>
+            </div>
+          </div>`;
+      } else {
+        body.innerHTML = `<div class="card"><div class="table-wrap"><table>
+          <thead><tr><th>Roll</th><th>Student</th><th>Status</th></tr></thead><tbody>
+          ${list.map(s => {
+            const cur = rec[s.id] || "-";
+            return `<tr>
+              <td>${escapeHtml(s.roll || "-")}</td>
+              <td style="text-align:left;">${escapeHtml(s.name)}</td>
+              <td>
+                ${["P","A","L"].map(code => `<button class="btn sm ${cur===code?'ok':'light'}" ${canMark?'':'disabled'} onclick="markStu('${key}','${s.id}','${code}',false)">${code}</button>`).join(" ")}
+              </td>
+            </tr>`;
+          }).join("")}
+          </tbody></table></div></div>`;
+      }
+    }
+    function markStu(key, stuId, code, advance) {
+      state.attendance[key][stuId] = code;
       saveState();
-      e.target.reset();
-      render();
+      const cls = document.getElementById("attClass").value;
+      const total = getClassStudents(cls).length;
+      if (advance && total) attIndex = (attIndex + 1) % total;
+      renderAttendance();
     }
-
-    function addTimetableRow(e) {
-      e.preventDefault();
-      if (!isAdmin() || state.timetableApproved) return;
-      const fd = new FormData(e.target);
-      state.masterTimetable.push({
-        period: fd.get("period").trim(),
-        time: fd.get("time").trim(),
-        className: fd.get("className"),
-        subject: fd.get("subject").trim(),
-        teacher: fd.get("teacher").trim()
-      });
+    function saveAttendanceBatch() {
       saveState();
-      e.target.reset();
-      render();
+      alert("Attendance saved.");
     }
 
-    function exportBackup() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `hamza-public-high-school-backup-${formatDateISO(getPKTDate())}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
+    // TEACHER SELF ATTENDANCE & 8:30 AM REMINDER
+    function selfMarkTeacherPresent() {
+      const name = state.session.email || prompt("Enter your Teacher Name:");
+      if (!name) return;
+      const d = todayISO();
+      if (!state.teacherAttendance[d]) state.teacherAttendance[d] = {};
+      state.teacherAttendance[d][name] = "P";
+      saveState();
+      alert(`Marked ${name} Present for ${d}.`);
     }
-
-    function importBackup(e) {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const keepSession = state.session;
-          state = { ...structuredClone(defaultState), ...JSON.parse(reader.result), session: keepSession };
-          saveState();
-          render();
-          alert("بیک اپ بحال ہو گیا۔");
-        } catch {
-          alert("غلط JSON فائل۔");
+    function requestNotificationPermission() {
+      if (!("Notification" in window)) return alert("Notifications not supported on this device.");
+      Notification.requestPermission().then(p => alert("Notification permission: " + p));
+    }
+    function checkReminderStatus() {
+      const now = new Date();
+      const day = now.getDate();
+      document.getElementById("feeBanner").classList.toggle("show", day >= 2 && day <= 5);
+      const mins = now.getHours() * 60 + now.getMinutes();
+      const statusEl = document.getElementById("reminderStatusText");
+      if (mins >= 510) {
+        statusEl.textContent = "Daily 8:30 AM teacher attendance window is active.";
+        if ("Notification" in window && Notification.permission === "granted" && sessionStorage.getItem("notified830") !== todayISO()) {
+          new Notification("HPHS Attendance Reminder", { body: "Please mark teacher and class attendance." });
+          sessionStorage.setItem("notified830", todayISO());
         }
-      };
-      reader.readAsText(file);
+      } else {
+        statusEl.textContent = "Next teacher attendance reminder: 8:30 AM.";
+      }
     }
 
-    function renderTiles() {
-      const tiles = [
-        { id: "studentAtt", icon: "📋", label: "طلبہ حاضری" },
-        { id: "fees", icon: "💳", label: "فیس پروفائلز" },
-        { id: "teacherAtt", icon: "🧑‍🏫", label: "ٹیچر رجسٹر" },
-        { id: "teachers", icon: "💼", label: "پروفائل و سیلری" },
-        { id: "tests", icon: "📝", label: "ٹیسٹ رزلٹس" },
-        { id: "timetable", icon: "🕒", label: "ٹائم ٹیبل / PDF" },
-        { id: "feedback", icon: "💬", label: "فیڈ بیک" },
-        { id: "permissions", icon: "🔐", label: "پرمیشنز / لاک" }
-      ];
-      const grid = document.getElementById("dashboardGrid");
-      grid.innerHTML = tiles.map(t => {
-        if (currentRole() === "parent" && ["teacherAtt", "teachers", "feedback", "permissions"].includes(t.id)) return "";
-        const active = state.activeTab === t.id ? "active" : "";
-        return `<button class="square-tile ${active}" onclick="state.activeTab='${t.id}';saveState();render();">
-          <div class="icon">${t.icon}</div>
-          <div>${t.label}</div>
-        </button>`;
+    // LEAVES
+    function submitLeaveRequest() {
+      const teacherName = document.getElementById("leaveTeacherName").value.trim();
+      const date = document.getElementById("leaveDate").value;
+      const reason = document.getElementById("leaveReason").value.trim();
+      if (!teacherName || !reason) return alert("Teacher name and reason required.");
+      state.leaves.unshift({ id: "lv_" + Date.now(), teacherName, date, reason, status: "Pending" });
+      saveState();
+      document.getElementById("leaveReason").value = "";
+      renderLeaves();
+    }
+    function decideLeave(id, decision) {
+      if (!isAdmin()) return alert("Only Admin can approve or reject.");
+      state.leaves = state.leaves.map(l => l.id === id ? { ...l, status: decision } : l);
+      saveState(); renderLeaves();
+    }
+    function renderLeaves() {
+      const wrap = document.getElementById("leavesList");
+      wrap.innerHTML = state.leaves.length ? state.leaves.map(l => `
+        <div class="list-item">
+          <div>
+            <strong>${escapeHtml(l.teacherName)}</strong> • ${l.date}
+            <div style="font-size:12px;color:var(--muted);">${escapeHtml(l.reason)}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <span class="pill ${l.status==='Approved'?'ok':l.status==='Rejected'?'bad':'warn'}">${l.status}</span>
+            ${isAdmin() ? `
+              <button class="btn sm ok" onclick="decideLeave('${l.id}','Approved')">Approve</button>
+              <button class="btn sm bad" onclick="decideLeave('${l.id}','Rejected')">Reject</button>
+            ` : ""}
+          </div>
+        </div>
+      `).join("") : `<div class="card">No leave requests.</div>`;
+    }
+
+    // FEES
+    function renderFees() {
+      const wrap = document.getElementById("feesList");
+      if (!state.students.length) { wrap.innerHTML = `<div class="card">Add students first.</div>`; return; }
+      wrap.innerHTML = state.students.map(s => {
+        const phone = (s.phone || "").replace(/[^\d]/g, "");
+        const msg = encodeURIComponent(`Dear Parent, please submit the school fee for ${s.name} (Class ${s.class}) by the 5th of this month. — Hamza Public High School`);
+        const href = phone ? `https://wa.me/${phone}?text=${msg}` : "#";
+        return `
+          <div class="list-item">
+            <div><strong>${escapeHtml(s.name)}</strong> (${s.class})<div style="font-size:12px;color:var(--muted);">${escapeHtml(s.phone || 'No WhatsApp')}</div></div>
+            <a class="btn sm ok" style="text-decoration:none;" target="_blank" rel="noopener" href="${href}">Send WhatsApp</a>
+          </div>`;
       }).join("");
     }
 
-    function renderClassCards() {
-      return `<div class="class-cards">${CLASSES.map(c => {
-        const tName = state.teachers.find(t => t.id === state.classAssignments[c])?.name || "غیر مقرر";
-        return `<button class="class-card ${state.selectedClass === c ? "selected" : ""}" onclick="state.selectedClass='${c}';saveState();render();">
-          <div><strong>${c}</strong></div>
-          <div class="muted">${tName}</div>
-        </button>`;
-      }).join("")}</div>`;
+    // RESULTS
+    function saveResultUrl() {
+      if (!isAdmin()) return alert("Admin only.");
+      state.resultUrl = document.getElementById("resultUrlInput").value.trim();
+      saveState(); alert("Result link saved.");
+    }
+    function openResultInChrome() {
+      if (!state.resultUrl) return alert("Result link is not configured yet.");
+      window.open(state.resultUrl, "_blank", "noopener,noreferrer");
     }
 
-    function renderView() {
-      const container = document.getElementById("viewContainer");
-      const { year, month, daysInMonth, label } = getMonthContext();
-      const monthPrefix = `${year}-${String(month + 1).padStart(2, "0")}`;
-      const role = currentRole();
-
-      if (state.activeTab === "studentAtt") {
-        if (role === "parent" && !state.parentPermissions.showAttendance) {
-          container.innerHTML = "<p>حاضری فی الحال مخفی ہے۔</p>";
-          return;
-        }
-        const students = state.students.filter(s => s.className === state.selectedClass);
-        const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
-        container.innerHTML = `
-          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;">
-            <h2 style="margin:0;">طلبہ ماہانہ حاضری رجسٹر — ${label}</h2>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              <button onclick="state.monthOffset--;render();">پچھلا مہینہ</button>
-              <button onclick="state.monthOffset=0;render();">موجودہ مہینہ</button>
-              <button onclick="state.monthOffset++;render();">اگلا مہینہ</button>
-              ${isAdmin() ? `<button onclick="state.adminOverrideDate=!state.adminOverrideDate;render();">اوور رائیڈ: ${state.adminOverrideDate ? "آن" : "آف"}</button>` : ""}
-            </div>
-          </div>
-          ${renderClassCards()}
-          ${isAdmin() ? `
-            <form class="form-grid" onsubmit="addStudentQuick(event)">
-              <input name="roll" placeholder="رول نمبر" required />
-              <input name="name" placeholder="طالب علم کا نام" required />
-              <input name="father" placeholder="والد کا نام" required />
-              <input name="whatsapp" placeholder="واٹس ایپ (923...)" required />
-              <input name="address" placeholder="محلہ / پتہ" required />
-              <input name="fee" type="number" placeholder="ماہانہ فیس" required />
-              <button class="btn-green" type="submit">+ تیز اندراج</button>
-            </form>` : ""}
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>رول</th><th>نام</th>${days.map(d => `<th>${d}</th>`).join("")}</tr></thead>
-              <tbody>
-                ${students.map(s => `
-                  <tr>
-                    <td>${s.roll}</td>
-                    <td>${s.name}</td>
-                    ${days.map(d => {
-                      const iso = `${monthPrefix}-${String(d).padStart(2, "0")}`;
-                      const v = s.att[iso] || "";
-                      return `<td><button class="att-btn att-${v}" onclick="toggleStudentAtt('${s.id}',${d})">${v || "·"}</button></td>`;
-                    }).join("")}
-                  </tr>`).join("") || `<tr><td colspan="${days.length + 2}">اس کلاس میں ابھی کوئی طالب علم درج نہیں۔</td></tr>`}
-              </tbody>
-            </table>
-          </div>`;
-      }
-
-      if (state.activeTab === "fees") {
-        if (role === "parent" && !state.parentPermissions.showFees) {
-          container.innerHTML = "<p>فیس پروفائلز فی الحال مخفی ہیں۔</p>";
-          return;
-        }
-        const students = state.students.filter(s => s.className === state.selectedClass);
-        container.innerHTML = `
-          <h2>طلبہ فیس پروفائلز</h2>
-          ${renderClassCards()}
-          <div class="profile-grid">
-            ${students.map(s => `
-              <div class="card">
-                <div class="row">
-                  <img class="avatar" src="${s.photo || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect width='64' height='64' fill='%231e293b'/%3E%3C/svg%3E"}" alt="" />
-                  <div>
-                    <div><strong>${s.name}</strong> <span class="pill">رول ${s.roll}</span></div>
-                    <div class="muted">والد: ${s.father}</div>
-                    <div class="muted">واٹس ایپ: ${s.whatsapp}</div>
-                    <div class="muted">پتہ: ${s.address}</div>
-                  </div>
-                </div>
-                <p style="margin:8px 0;">ماہانہ فیس: <strong>Rs. ${s.fee}</strong></p>
-                <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                  <button class="btn-green" onclick="sendWhatsAppFee('${s.id}')">اردو واٹس ایپ فیس</button>
-                  ${isAdmin() ? `
-                    <label class="btn-ghost" style="padding:8px 10px;border:1px solid var(--border);border-radius:10px;cursor:pointer;">
-                      فوٹو <input type="file" accept="image/*" hidden onchange="handlePhotoUpload(event,'student','${s.id}')" />
-                    </label>
-                    <button class="btn-danger" onclick="doubleLockDelete('student','${s.id}','${s.name}')">حذف</button>
-                  ` : ""}
-                </div>
-              </div>`).join("") || "<p>اس کلاس کا کوئی فیس پروفائل موجود نہیں۔</p>"}
-          </div>`;
-      }
-
-      if (state.activeTab === "teacherAtt") {
-        const days = Array.from({ length: daysInMonth }, (_, i) => i + 1);
-        container.innerHTML = `
-          <h2>اساتذہ الگ حاضری رجسٹر — ${label}</h2>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>استاد</th><th>حاضر دن</th>${days.map(d => `<th>${d}</th>`).join("")}</tr></thead>
-              <tbody>
-                ${state.teachers.map(t => {
-                  const count = Object.entries(t.att || {}).filter(([k, v]) => k.startsWith(monthPrefix) && v === "P").length;
-                  return `<tr>
-                    <td>${t.name}</td>
-                    <td><strong>${count}</strong></td>
-                    ${days.map(d => {
-                      const iso = `${monthPrefix}-${String(d).padStart(2, "0")}`;
-                      const v = t.att[iso] || "";
-                      return `<td><button class="att-btn att-${v}" onclick="toggleTeacherAtt('${t.id}',${d})">${v || "·"}</button></td>`;
-                    }).join("")}
-                  </tr>`;
-                }).join("")}
-              </tbody>
-            </table>
-          </div>`;
-      }
-
-      if (state.activeTab === "teachers") {
-        container.innerHTML = `
-          <h2>اساتذہ پروفائلز، سیلری اور اسائنمنٹس</h2>
-          ${isAdmin() ? `
-            <form class="form-grid" onsubmit="addTeacherQuick(event)">
-              <input name="name" placeholder="استاد کا نام" required />
-              <input name="phone" placeholder="کانٹیکٹ نمبر" required />
-              <input name="education" placeholder="تعلیم" required />
-              <input name="periods" placeholder="پیریڈز / مضامین" required />
-              <input name="salary" type="number" placeholder="سیلری" required />
-              <input name="extra" placeholder="اضافی معلومات" />
-              <button class="btn-green" type="submit">+ استاد شامل کریں</button>
-            </form>` : ""}
-          <div class="profile-grid">
-            ${state.teachers.map(t => {
-              const count = Object.entries(t.att || {}).filter(([k, v]) => k.startsWith(monthPrefix) && v === "P").length;
-              return `<div class="card">
-                <div class="row">
-                  <img class="avatar" src="${t.photo || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect width='64' height='64' fill='%231e293b'/%3E%3C/svg%3E"}" alt="" />
-                  <div>
-                    <div><strong>${t.name}</strong></div>
-                    <div class="muted">فون: ${t.phone} | تعلیم: ${t.education}</div>
-                    <div class="muted">پیریڈز: ${t.periods}</div>
-                    <div class="muted">سیلری: Rs. ${t.salary} (${t.salaryStatus})</div>
-                    <div class="muted">اس مہینے حاضری: <strong>${count} دن</strong></div>
-                    <div class="muted">مزید: ${t.extra || "—"}</div>
-                  </div>
-                </div>
-                ${isAdmin() ? `
-                  <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">
-                    <label class="btn-ghost" style="padding:6px 10px;border:1px solid var(--border);border-radius:10px;cursor:pointer;">
-                      تصویر <input type="file" accept="image/*" hidden onchange="handlePhotoUpload(event,'teacher','${t.id}')" />
-                    </label>
-                    <button class="btn-danger" onclick="doubleLockDelete('teacher','${t.id}','${t.name}')">حذف</button>
-                  </div>` : ""}
-              </div>`;
-            }).join("")}
-          </div>`;
-      }
-
-      if (state.activeTab === "tests") {
-        if (role === "parent" && !state.parentPermissions.showTests) {
-          container.innerHTML = "<p>ٹیسٹ رزلٹس فی الحال مخفی ہیں۔</p>";
-          return;
-        }
-        const rows = state.tests.filter(x => x.className === state.selectedClass && (state.testFilter === "All" || x.type === state.testFilter));
-        container.innerHTML = `
-          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;">
-            <h2 style="margin:0;">ویکلی و منتھلی ٹیسٹ رزلٹس</h2>
-            <div style="display:flex;gap:6px;">
-              <button onclick="state.testFilter='All';render();">سب</button>
-              <button onclick="state.testFilter='Weekly';render();">ویکلی</button>
-              <button onclick="state.testFilter='Monthly';render();">منتھلی</button>
-            </div>
-          </div>
-          ${renderClassCards()}
-          ${role !== "parent" ? `
-            <form class="form-grid" onsubmit="addTestResult(event)">
-              <select name="type">
-                <option value="Weekly">ویکلی ٹیسٹ</option>
-                <option value="Monthly">منتھلی ٹیسٹ</option>
-              </select>
-              <input name="studentName" placeholder="طالب علم کا نام" required />
-              <input name="subject" placeholder="مضمون" required />
-              <input name="marks" placeholder="نمبرز (مثلاً 45/50)" required />
-              <button class="btn-gold" type="submit">رزلٹ شامل کریں</button>
-            </form>` : ""}
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>قسم</th><th>نام</th><th>مضمون</th><th>نمبرز</th><th>تاریخ</th></tr></thead>
-              <tbody>
-                ${rows.map(r => `<tr><td>${r.type}</td><td>${r.studentName}</td><td>${r.subject}</td><td>${r.marks}</td><td>${r.date}</td></tr>`).join("") || "<tr><td colspan='5'>کوئی ٹیسٹ ریکارڈ نہیں۔</td></tr>"}
-              </tbody>
-            </table>
-          </div>`;
-      }
-
-      if (state.activeTab === "timetable") {
-        if (role === "parent" && !state.parentPermissions.showTimetable) {
-          container.innerHTML = "<p>ٹائم ٹیبل فی الحال مخفی ہیں۔</p>";
-          return;
-        }
-        const classRows = state.masterTimetable.filter(r => r.className === state.selectedClass);
-        container.innerHTML = `
-          <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;">
-            <h2 style="margin:0;">ٹائم ٹیبل (${state.selectedClass} پروفائل) — ${state.timetableApproved ? "منظور شدہ / Read-Only" : "جانچ پڑتال جاری"}</h2>
-            <div style="display:flex;gap:6px;">
-              <button class="btn-gold" onclick="window.print()">PDF / پرنٹ</button>
-              ${isAdmin() ? `<button class="btn-green" onclick="state.timetableApproved=!state.timetableApproved;saveState();render();">${state.timetableApproved ? "ان لاک کریں" : "منظور و لاک کریں"}</button>` : ""}
-            </div>
-          </div>
-          ${renderClassCards()}
-          ${isAdmin() && !state.timetableApproved ? `
-            <form class="form-grid" onsubmit="addTimetableRow(event)">
-              <input name="period" placeholder="پیریڈ" required />
-              <input name="time" placeholder="وقت" required />
-              <select name="className">${CLASSES.map(c => `<option ${c===state.selectedClass?"selected":""}>${c}</option>`).join("")}</select>
-              <input name="subject" placeholder="مضمون" required />
-              <input name="teacher" placeholder="استاد" required />
-              <button class="btn-green" type="submit">قطار شامل کریں</button>
-            </form>` : ""}
-          <div class="tt-row-list">
-            ${classRows.map(r => `
-              <div class="tt-row">
-                <strong>${r.period}</strong>
-                <span>${r.time}</span>
-                <span class="pill">${r.className}</span>
-                <span>${r.subject}</span>
-                <span>${r.teacher}</span>
-              </div>`).join("") || "<div class='card'>اس کلاس کی ٹائم ٹیبل قطاریں ابھی شامل نہیں ہوئیں۔</div>"}
-          </div>`;
-      }
-
-      if (state.activeTab === "feedback") {
-        container.innerHTML = `
-          <h2>اساتذہ فیڈ بیک (براہِ راست ایڈمن)</h2>
-          <form onsubmit="addFeedback(event)" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-            <input name="message" placeholder="اپنی رائے یا تجویز لکھیں..." style="flex:1;min-width:220px;" required />
-            <button class="btn-gold" type="submit">ایڈمن کو بھیجیں</button>
-          </form>
-          ${state.feedbacks.map(f => `<div class="card" style="margin-bottom:8px;"><strong>${f.teacherName}</strong> <span class="muted">(${f.date})</span><div>${f.message}</div></div>`).join("") || "<p>ابھی کوئی فیڈ بیک موصول نہیں ہوا۔</p>"}`;
-      }
-
-      if (state.activeTab === "permissions") {
-        if (!isAdmin()) {
-          container.innerHTML = "<p>پرمیشنز اور کلاس اسائنمنٹ صرف ایڈمن دیکھ سکتا ہے۔</p>";
-          return;
-        }
-        container.innerHTML = `
-          <h2>پیرنٹ پرمیشن کنٹرول اور کلاس ٹیچر اسائنمنٹ</h2>
-          <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px;">
-            ${Object.entries(state.parentPermissions).map(([k, v]) => `
-              <label><input type="checkbox" ${v ? "checked" : ""} onchange="state.parentPermissions['${k}']=this.checked;saveState();" /> ${k}</label>
-            `).join("")}
-          </div>
-          <div class="form-grid">
-            ${CLASSES.map(c => `
-              <div class="card">
-                <strong>${c}</strong>
-                <select onchange="state.classAssignments['${c}']=this.value;saveState();render();" style="width:100%;margin-top:6px;">
-                  ${state.teachers.map(t => `<option value="${t.id}" ${state.classAssignments[c]===t.id?"selected":""}>${t.name}</option>`).join("")}
-                </select>
-              </div>`).join("")}
-          </div>`;
-      }
+    // BACKUP
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `hphs-backup-${todayISO()}.json`;
+      a.click();
+    }
+    function importBackup(e) {
+      if (!isAdmin()) return alert("Admin only.");
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          state = { ...defaultState(), ...JSON.parse(r.result) };
+          saveState(); initSelects(); applyRoleUI(); alert("Backup restored.");
+        } catch { alert("Invalid backup file."); }
+      };
+      r.readAsText(f);
     }
 
-    function render() {
-      const loggedIn = !!state.session;
-      document.getElementById("authGate").style.display = loggedIn ? "none" : "block";
-      document.getElementById("appHeader").style.display = loggedIn ? "flex" : "none";
-      document.getElementById("appShell").style.display = loggedIn ? "block" : "none";
-      if (!loggedIn) return;
-
-      const now = getPKTDate();
-      document.getElementById("clockText").textContent =
-        `PKT: ${now.toLocaleDateString("ur-PK", { weekday: "long", year: "numeric", month: "long", day: "numeric" })} | ${state.session.email}`;
-      document.getElementById("roleBadge").textContent =
-        `موجودہ موڈ: ${isAdmin() ? "ایڈمن" : currentRole() === "teacher" ? "استاد (Read-Only)" : "والدین"}`;
-      document.getElementById("activeTeacherSelect").innerHTML = state.teachers
-        .map(t => `<option value="${t.id}" ${state.activeTeacherId===t.id?"selected":""}>${t.name}</option>`).join("");
-      document.getElementById("morningNoticeText").textContent = state.notice.text;
-      document.getElementById("noticeDateTag").textContent = state.notice.updatedAt;
-      document.getElementById("adminNoticeEditor").style.display = isAdmin() ? "flex" : "none";
-      renderTiles();
-      renderView();
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
     }
 
-    render();
+    // PWA
+    window.addEventListener("beforeinstallprompt", e => {
+      e.preventDefault(); deferredPrompt = e;
+      const b = document.getElementById("installBtn");
+      b.style.display = "inline-block";
+      b.onclick = async () => { deferredPrompt.prompt(); await deferredPrompt.userChoice; b.style.display = "none"; };
+    });
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("sw.js").catch(() => {});
+    }
+
+    initSelects();
+    applyRoleUI();
+    checkReminderStatus();
   </script>
 </body>
 </html>
